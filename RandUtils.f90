@@ -7,6 +7,10 @@
     integer, parameter :: krand = KIND(1.d0)
     integer :: Rand_Feedback = 1
 
+    ! State for the RANMAR generator.
+    double precision, private, save :: ramar_u(97), ramar_c, ramar_cd, ramar_cm
+    integer, private, save :: ramar_i97, ramar_j97
+
     interface RandRotation
     module procedure RandRotationS, RandRotationD
     end interface
@@ -302,15 +306,14 @@
     !    should be:
     !           6533892.0  14220222.0  7275067.0
     !           6172232.0  8354498.0   10633180.0
-    double precision U(97), C, CD, CM, S, T
-    integer I97, J97,i,j,k,l,m
+    double precision S, T
+    integer i,j,k,l,m
     integer ij,kl
     integer ii,jj
 
 
     !      INTEGER IRM(103)
 
-    common /RASET1/ U, C, CD, CM, I97, J97
     if( IJ < 0  .or.  IJ > 31328  .or. &
         KL < 0  .or.  KL > 30081 ) then
     print '(A)', ' The first random number seed must have a value  between 0 and 31328'
@@ -334,16 +337,14 @@
                 S = S + T
             endif
             T = 0.5 * T
-3           continue
         end do
-        U(II) = S
-2       continue
+        ramar_u(II) = S
     end do
-    C = 362436.0 / 16777216.0
-    CD = 7654321.0 / 16777216.0
-    CM = 16777213.0 /16777216.0
-    I97 = 97
-    J97 = 33
+    ramar_c = 362436.0 / 16777216.0
+    ramar_cd = 7654321.0 / 16777216.0
+    ramar_cm = 16777213.0 /16777216.0
+    ramar_i97 = 97
+    ramar_j97 = 33
 
     end subroutine RMARIN
 
@@ -352,26 +353,22 @@
     ! Florida State University Report: FSU-SCRI-87-50
     ! It was slightly modified by F. James to produce an array of pseudorandom
     ! numbers.
-    double precision U(97), C, CD, CM
-    integer I97, J97
     double precision uni
 
-    common /RASET1/ U, C, CD, CM, I97, J97
     !      INTEGER IVEC
-    UNI = U(I97) - U(J97)
+    UNI = ramar_u(ramar_i97) - ramar_u(ramar_j97)
     if( UNI < 0.0 ) UNI = UNI + 1.0
-    U(I97) = UNI
-    I97 = I97 - 1
-    if(I97 == 0) I97 = 97
-    J97 = J97 - 1
-    if(J97 == 0) J97 = 97
-    C = C - CD
-    if( C < 0.d0 ) C = C + CM
-    UNI = UNI - C
+    ramar_u(ramar_i97) = UNI
+    ramar_i97 = ramar_i97 - 1
+    if(ramar_i97 == 0) ramar_i97 = 97
+    ramar_j97 = ramar_j97 - 1
+    if(ramar_j97 == 0) ramar_j97 = 97
+    ramar_c = ramar_c - ramar_cd
+    if( ramar_c < 0.d0 ) ramar_c = ramar_c + ramar_cm
+    UNI = UNI - ramar_c
     if( UNI < 0.d0 ) UNI = UNI + 1.0 ! bug?
     RANMAR = UNI
 
     end function RANMAR
-
 
     end module RandUtils
