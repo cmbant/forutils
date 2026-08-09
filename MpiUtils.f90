@@ -7,7 +7,7 @@
 #if __GNUC__ > 9
     interface
     subroutine MPI_BCAST(BUFFER, COUNT, DATATYPE, ROOT, COMM, IERROR)
-     !GCC$ ATTRIBUTES NO_ARG_CHECK :: BUFFER
+    !GCC$ ATTRIBUTES NO_ARG_CHECK :: BUFFER
     Type(*) BUFFER
     INTEGER COUNT, DATATYPE, ROOT, COMM, IERROR
     end subroutine
@@ -94,11 +94,11 @@
         do
             call MPI_IPROBE(0,0,MPI_COMM_WORLD,flag, MPI_STATUS_IGNORE,ierr)
             if (flag) then
-            call MPI_RECV(i,1,MPI_INTEGER, 0,0,MPI_COMM_WORLD,status,ierr)
-            exit
-        end if
-        call sleep(1)
-    end do
+                call MPI_RECV(i,1,MPI_INTEGER, 0,0,MPI_COMM_WORLD,status,ierr)
+                exit
+            end if
+            call sleep(1)
+        end do
     end if
 #endif
     end subroutine

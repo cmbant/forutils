@@ -61,7 +61,7 @@
             fails = fails+1
             print *, 'Error double value'
         end if
-        class default
+    class default
         fails = fails+1
         print *,'Error getting double real'
     end select
@@ -74,7 +74,7 @@
             fails = fails+1
             print *, 'Error real value'
         end if
-        class default
+    class default
         fails = fails+1
         print *,'Error getting list real'
     end select
@@ -87,7 +87,7 @@
             fails = fails+1
             print *, 'Error int value'
         end if
-        class default
+    class default
         fails = fails+1
         print *,'Error getting int real'
     end select
@@ -100,7 +100,7 @@
             fails = fails+1
             print *, 'Error logical value'
         end if
-        class default
+    class default
         fails = fails+1
         print *,'Error getting list logical'
     end select
@@ -110,7 +110,7 @@
             fails = fails +1
             print *, 'Error with ArrayItemIndex'
         end if
-        class default
+    class default
         fails = fails+1
         print *, 'Error getting ArrayItemIndex'
     end select
