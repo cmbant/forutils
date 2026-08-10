@@ -1,5 +1,6 @@
 
     module RandUtils
+    ! mostly legacy random functions used by CosmoMC
     use MpiUtils
     implicit none
 
@@ -236,57 +237,6 @@
 
     end function RANDEXP1
 
-
-    ! This random number generator originally appeared in ''Toward a Universal
-    ! Random Number Generator'' by George Marsaglia and Arif Zaman.
-    ! Florida State University Report: FSU-SCRI-87-50 (1987)
-    !
-    ! It was later modified by F. James and published in ''A Review of Pseudo-
-    ! random Number Generators''
-    !
-    ! THIS IS THE BEST KNOWN RANDOM NUMBER GENERATOR AVAILABLE.
-    !    (However, a newly discovered technique can yield
-    !        a period of 10^600. But that is still in the development stage.)
-    !
-    ! It passes ALL of the tests for random number generators and has a period
-    !   of 2^144, is completely portable (gives bit identical results on all
-    !   machines with at least 24-bit mantissas in the floating point
-    !   representation).
-    !
-    ! The algorithm is a combination of a Fibonacci sequence (with lags of 97
-    !   and 33, and operation "subtraction plus one, modulo one") and an
-    !   "arithmetic sequence" (using subtraction).
-    !
-    ! On a Vax 11/780, this random number generator can produce a number in
-    !    13 microseconds.
-    !========================================================================
-    !
-    !      PROGRAM TstRAN
-    !     INTEGER IJ, KL, I
-    ! Thee are the seeds needed to produce the test case results
-    !      IJ = 1802
-    !      KL = 9373
-    !
-    !
-    ! Do the initialization
-    !      call rmarin(ij,kl)
-    !
-    ! Generate 20000 random numbers
-    !      do 10 I = 1, 20000
-    !         x = RANMAR()
-    !10    continue
-    !
-    ! If the random number generator is working properly, the next six random
-    !    numbers should be:
-    !          6533892.0  14220222.0  7275067.0
-    !    6172232.0  8354498.0   10633180.0
-    !
-    !
-    !
-    !      write(6,20) (4096.0*4096.0*RANMAR(), I=1,6)
-    !20    format (3f12.1)
-    !      end
-    !
     subroutine RMARIN(IJ,KL)
     ! This is the initialization routine for the random number generator RANMAR()
     ! NOTE: The seed variables can have values between:    0 <= IJ <= 31328
@@ -310,9 +260,6 @@
     integer i,j,k,l,m
     integer ij,kl
     integer ii,jj
-
-
-    !      INTEGER IRM(103)
 
     if( IJ < 0  .or.  IJ > 31328  .or. &
         KL < 0  .or.  KL > 30081 ) then
@@ -357,7 +304,7 @@
 
     !      INTEGER IVEC
     UNI = ramar_u(ramar_i97) - ramar_u(ramar_j97)
-    if( UNI < 0.0 ) UNI = UNI + 1.0
+    if( UNI < 0.d0 ) UNI = UNI + 1.d0
     ramar_u(ramar_i97) = UNI
     ramar_i97 = ramar_i97 - 1
     if(ramar_i97 == 0) ramar_i97 = 97
@@ -366,7 +313,7 @@
     ramar_c = ramar_c - ramar_cd
     if( ramar_c < 0.d0 ) ramar_c = ramar_c + ramar_cm
     UNI = UNI - ramar_c
-    if( UNI < 0.d0 ) UNI = UNI + 1.0 ! bug?
+    if( UNI < 0.d0 ) UNI = UNI + 1.d0
     RANMAR = UNI
 
     end function RANMAR
