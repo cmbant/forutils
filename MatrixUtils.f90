@@ -1,8 +1,8 @@
-    !Matrix utility routines. Uses BLAS/LAPACK. Mostly wrapper routines.
-    !Generally (but not always) assumes that all matrix arrays are defined at exactly correct size
-    !Not complete
-    !Antony Lewis May 2003-2014
-    !http://cosmologist.info/utils/
+    ! Matrix utility routines. Uses BLAS/LAPACK. Mostly wrapper routines.
+    ! Generally (but not always) assumes that all matrix arrays are defined at exactly correct size
+    ! Not complete
+    ! Antony Lewis May 2003-2014
+    ! http://cosmologist.info/utils/
 
 
     module MatrixUtils
@@ -13,29 +13,28 @@
 
     logical, parameter :: Matrix_runmsgs = .false.
 #ifdef MATRIX_SINGLE
-    integer, parameter :: dm = KIND(1.0)
+    integer, parameter :: dm = kind(1.0)
 #else
-    integer, parameter :: dm = KIND(1.d0)
+    integer, parameter :: dm = kind(1.d0)
 #endif
-    !Precision of matrix operators
-    !If changing also need to change prefix on LAPACK routine names
-    integer, parameter :: Mat_F90=1, Mat_Norm=2, Mat_DC =3 !Normal, basic BLAS/LAPACK or divide and conquer
-    integer, parameter :: matrix_method = mat_DC
+    ! Precision of matrix operators
+    ! If changing also need to change prefix on LAPACK routine names
+    integer, parameter :: Mat_F90 = 1, Mat_Norm = 2, Mat_DC = 3 ! Normal, basic BLAS/LAPACK or divide and conquer
+    integer, parameter :: matrix_method = Mat_DC
 
     real Matrix_StartTime
 
-    Type TMatrixType
-        real(dm), dimension(:,:), pointer :: M
-    end Type TMatrixType
+    type TMatrixType
+        real(dm), dimension(:, :), pointer :: M
+    end type TMatrixType
 
-    complex(dm), parameter :: COne = (1._dm,0._dm), CZero = (0._dm,0._dm)
+    complex(dm), parameter :: COne = (1._dm, 0._dm), CZero = (0._dm, 0._dm)
     real(dm), parameter :: ROne = 1._dm, RZero = 0._dm
     real, parameter :: SOne = 1., SZero = 0.
 
-    character(LEN=*), parameter :: Matrix_IO_fmt= '(*(1E17.7))'
+    character(len=*), parameter :: Matrix_IO_fmt = '(*(1E17.7))'
 
     contains
-
 
     function GetMatrixTime()
     real GetMatrixTime
@@ -45,63 +44,64 @@
 
     GetMatrixTime = atime
 
-
     end function GetMatrixTime
 
     subroutine  Matrix_start(Name)
-    character(LEN=*), intent(in) :: Name
+    character(len=*), intent(in) :: Name
 
     if (Matrix_runmsgs) then
         Matrix_StartTime = GetMatrixTime()
-        Write(*,*) 'Matrix_'//trim(Name) //' start'
+        write(*, *) 'Matrix_' // trim(Name) // ' start'
     end if
-    end subroutine  Matrix_start
+
+    end subroutine Matrix_start
 
     subroutine  Matrix_end(Name)
-    character(LEN=*), intent(in) :: Name
+    character(len=*), intent(in) :: Name
 
     if (Matrix_runmsgs) then
-        Write(*,*) 'Matrix_'//trim(Name) //' end: ', GetMatrixTime() - Matrix_StartTime
+        write(*, *) 'Matrix_' // trim(Name) // ' end: ', GetMatrixTime() - Matrix_StartTime
     end if
-    end subroutine  Matrix_end
 
-    subroutine Matrix_WriteFileRow(aunit, vec,n)
+    end subroutine Matrix_end
+
+    subroutine Matrix_WriteFileRow(aunit, vec, n)
     integer, intent(in) :: aunit
     integer, intent(in) :: n
     real(dm) :: vec(n)
 
-    write (aunit, Matrix_IO_fmt) vec(1:n)
+    write(aunit, Matrix_IO_fmt) vec(1:n)
 
     end subroutine Matrix_WriteFileRow
 
     subroutine Matrix_Write(aname, mat, forcetable, commentline)
-    character(LEN=*), intent(in) :: aname
-    character(LEN=*), intent(in), optional :: commentline
-    real(dm), intent(in) :: mat(:,:)
+    character(len=*), intent(in) :: aname
+    character(len=*), intent(in), optional :: commentline
+    real(dm), intent(in) :: mat(:, :)
     logical, intent(in), optional :: forcetable
-    integer i,k
+    integer i, k
     integer shp(2)
     logical WriteTab
-    Type(TTextFile) :: F
+    type(TTextFile) :: F
 
     shp = shape(mat)
-    WriteTab = shp(2)<=50
+    WriteTab = shp(2) <= 50
     if (present(forcetable)) then
         if (forcetable) WriteTab = .true.
     end if
     call F%CreateFile(aname)
     if (present(commentline)) then
-        call F%Write('#'//commentline)
+        call F%Write('#' // commentline)
     end if
-    do i=1, shp(1)
+    do i = 1, shp(1)
         if (.not. WriteTab) then
-            do k=1, shp(2)
-                call F%Write(mat(i,k))
+            do k = 1, shp(2)
+                call F%Write(mat(i, k))
             end do
         else
-            write(F%unit,F%RealFormat) mat(i,1:shp(2))
-            !workaround for ifort 14 bug
-            !call F%Write(mat(i,1:shp(2)))
+            write(F%unit, F%RealFormat) mat(i, 1:shp(2))
+            ! workaround for ifort 14 bug
+            ! call F%Write(mat(i,1:shp(2)))
         end if
     end do
     call F%Close()
@@ -109,702 +109,684 @@
     end subroutine Matrix_Write
 
     subroutine Matrix_Write_double(aname, mat, forcetable)
-    character(LEN=*), intent(in) :: aname
-    double precision, intent(in) :: mat(:,:)
+    character(len=*), intent(in) :: aname
+    double precision, intent(in) :: mat(:, :)
     logical, intent(in), optional :: forcetable
-    integer i,k
+    integer i, k
     integer shp(2)
     logical WriteTab
-    Type(TTextFile) F
+    type(TTextFile) F
 
     shp = shape(mat)
-    WriteTab = shp(2)<=50
+    WriteTab = shp(2) <= 50
     if (present(forcetable)) then
         if (forcetable) WriteTab = .true.
     end if
     call F%CreateFile(aname)
-    do i=1, shp(1)
+    do i = 1, shp(1)
         if (.not. WriteTab) then
-            do k=1, shp(2)
-                call F%Write(mat(i,k))
+            do k = 1, shp(2)
+                call F%Write(mat(i, k))
             end do
         else
-            call F%Write(mat(i,1:shp(2)))
+            call F%Write(mat(i, 1:shp(2)))
         end if
     end do
     call F%Close()
 
     end subroutine Matrix_Write_double
 
-
     subroutine Matrix_Write_Binary(aname, mat)
-    character(LEN=*), intent(in) :: aname
-    real(dm), intent(in) :: mat(:,:)
-    Type(TBinaryFile) F
+    character(len=*), intent(in) :: aname
+    real(dm), intent(in) :: mat(:, :)
+    type(TBinaryFile) F
 
     call F%CreateFile(aname)
-    Write(F%unit) mat
+    write(F%unit) mat
     call F%Close()
 
     end subroutine Matrix_Write_Binary
 
-
     subroutine MatrixSym_Write_Binary(aname, mat)
-    character(LEN=*), intent(in) :: aname
-    real(dm), intent(in) :: mat(:,:)
+    character(len=*), intent(in) :: aname
+    real(dm), intent(in) :: mat(:, :)
     integer i
     integer shp(2)
-    Type(TBinaryFile) F
+    type(TBinaryFile) F
 
     shp = shape(mat)
     if (shp(1) /= shp(2)) call MpiStop('MatrixSym_Write_Binary: Not square matrix')
     if (shp(1) == 0) return
 
     call F%CreateFile(aname)
-    do i=1,shp(1)
-        write(F%unit) mat(i:shp(2),i)
+    do i = 1, shp(1)
+        write(F%unit) mat(i:shp(2), i)
     end do
     call F%Close()
 
     end subroutine MatrixSym_Write_Binary
 
     subroutine MatrixSym_Write_Binary_Single(aname, mat)
-    character(LEN=*), intent(in) :: aname
-    real(dm), intent(in) :: mat(:,:)
+    character(len=*), intent(in) :: aname
+    real(dm), intent(in) :: mat(:, :)
     integer i
     integer shp(2)
-    Type(TBinaryFile) F
+    type(TBinaryFile) F
 
     shp = shape(mat)
     if (shp(1) /= shp(2)) call MpiStop('MatrixSym_Write_Binary_Single: Not square matrix')
     if (shp(1) == 0) return
 
     call F%CreateFile(aname)
-    do i=1,shp(1)
-        write(F%unit) real(mat(i:shp(2),i), kind(1.0))
+    do i = 1, shp(1)
+        write(F%unit) real(mat(i:shp(2), i), kind(1.0))
     end do
     call F%Close()
 
     end subroutine MatrixSym_Write_Binary_Single
 
-
-
     subroutine Matrix_WriteVec(aname, vec)
-    character(LEN=*), intent(in) :: aname
+    character(len=*), intent(in) :: aname
     real(dm), intent(in) :: vec(:)
     integer i
-    Type(TTextFile) F
+    type(TTextFile) F
 
     call F%CreateFile(aname)
-    do i=1, size(vec)
+    do i = 1, size(vec)
         call F%Write(vec(i))
     end do
     call F%Close()
 
     end subroutine Matrix_WriteVec
 
-
     subroutine Matrix_Read_Binary(aname, mat)
-    character(LEN=*), intent(in) :: aname
-    real(dm), intent(out) :: mat(:,:)
-    Type(TBinaryFile) F
+    character(len=*), intent(in) :: aname
+    real(dm), intent(out) :: mat(:, :)
+    type(TBinaryFile) F
 
     call F%Open(aname)
-    read (F%unit) mat
+    read(F%unit) mat
     call F%Close()
 
     end subroutine Matrix_Read_Binary
 
-
     subroutine MatrixSym_Read_Binary(aname, mat)
-    character(LEN=*), intent(in) :: aname
-    real(dm), intent(out) :: mat(:,:)
+    character(len=*), intent(in) :: aname
+    real(dm), intent(out) :: mat(:, :)
     integer i
     integer shp(2)
-    Type(TBinaryFile) F
+    type(TBinaryFile) F
 
     shp = shape(mat)
-    if (shp(1) /= shp(2)) call MpiStop( 'MatrixSym_Read_Binary: Not square matrix')
+    if (shp(1) /= shp(2)) call MpiStop('MatrixSym_Read_Binary: Not square matrix')
     if (shp(1) == 0) return
 
     call F%Open(aname)
-    do i=1,shp(1)
-        read (F%unit) mat(i:shp(1),i)
-        mat(i,i:shp(1)) = mat(i:shp(1),i)
+    do i = 1, shp(1)
+        read(F%unit) mat(i:shp(1), i)
+        mat(i, i:shp(1)) = mat(i:shp(1), i)
     end do
     call F%Close()
 
     end subroutine MatrixSym_Read_Binary
 
     subroutine MatrixSym_Read_Binary_Single(aname, mat)
-    character(LEN=*), intent(in) :: aname
-    real, intent(out) :: mat(:,:)
+    character(len=*), intent(in) :: aname
+    real, intent(out) :: mat(:, :)
     integer i
     integer shp(2)
-    Type(TBinaryFile) F
+    type(TBinaryFile) F
 
     shp = shape(mat)
-    if (shp(1) /= shp(2)) call MpiStop( 'MatrixSym_Read_Binary: Not square matrix')
+    if (shp(1) /= shp(2)) call MpiStop('MatrixSym_Read_Binary: Not square matrix')
     if (shp(1) == 0) return
 
     call F%Open(aname)
-    do i=1,shp(1)
-        read (F%unit) mat(i:shp(1),i)
-        mat(i,i:shp(1)) = mat(i:shp(1),i)
+    do i = 1, shp(1)
+        read(F%unit) mat(i:shp(1), i)
+        mat(i, i:shp(1)) = mat(i:shp(1), i)
     end do
     call F%Close()
 
     end subroutine MatrixSym_Read_Binary_Single
 
-
-
     subroutine Matrix_Read(aname, mat)
-    character(LEN=*), intent(IN) :: aname
-    real(dm), intent(out) :: mat(:,:)
-    integer j,k
+    character(len=*), intent(in) :: aname
+    real(dm), intent(out) :: mat(:, :)
+    integer j, k
     integer shp(2)
     real(dm) tmp
-    Type(TTextFile) :: F
+    type(TTextFile) :: F
 
     shp = shape(mat)
 
     call F%Open(aname)
 
-    do j=1,shp(1)
-        read (F%unit,*, end = 200, err=100) mat(j,1:shp(2))
+    do j = 1, shp(1)
+        read(F%unit, *, end=200, err=100) mat(j, 1:shp(2))
     end do
     goto 120
 
-100 rewind(F%unit)  !Try other possible format
-    do j=1,shp(1)
-        do k=1,shp(2)
-            read (F%unit,*, end = 200) mat(j,k)
+100 rewind(F%unit) ! Try other possible format
+    do j = 1, shp(1)
+        do k = 1, shp(2)
+            read(F%unit, *, end=200) mat(j, k)
         end do
     end do
 
-120 read (F%unit,*, err = 150, end =150) tmp
+120 read(F%unit, *, err=150, end=150) tmp
     goto 200
 
 150 call F%Close()
     return
 
-200 call MpiStop('Matrix_Read: file '//trim(aname)//' is the wrong size')
-
+200 call MpiStop('Matrix_Read: file ' // trim(aname) // ' is the wrong size')
 
     end subroutine Matrix_Read
 
     subroutine Matrix_ReadSingle(aname, mat)
-    character(LEN=*), intent(IN) :: aname
-    real, intent(out) :: mat(:,:)
-    integer j,k
+    character(len=*), intent(in) :: aname
+    real, intent(out) :: mat(:, :)
+    integer j, k
     integer shp(2)
     real tmp
-    Type(TTextFile) :: F
+    type(TTextFile) :: F
 
     shp = shape(mat)
 
     call F%Open(aname)
 
-    do j=1,shp(1)
-        read (F%unit,*, end = 200, err=100) mat(j,1:shp(2))
+    do j = 1, shp(1)
+        read(F%unit, *, end=200, err=100) mat(j, 1:shp(2))
     end do
     goto 120
 
-100 rewind(F%unit)  !Try other possible format
-    do j=1,shp(1)
-        do k=1,shp(2)
-            read (F%unit,*, end = 200) mat(j,k)
+100 rewind(F%unit) ! Try other possible format
+    do j = 1, shp(1)
+        do k = 1, shp(2)
+            read(F%unit, *, end=200) mat(j, k)
         end do
     end do
 
-120 read (F%unit,*, err = 150, end =150) tmp
+120 read(F%unit, *, err=150, end=150) tmp
     goto 200
 
 150 call F%Close()
     return
 
-200 call MpiStop('Matrix_Read:Single file '//trim(aname)//' is the wrong size')
-
+200 call MpiStop('Matrix_Read:Single file ' // trim(aname) // ' is the wrong size')
 
     end subroutine Matrix_ReadSingle
 
-
     pure function Matrix_Diag(M, n)
     integer, intent(in) :: n
-    real(dm), intent(in) :: M(:,:)
+    real(dm), intent(in) :: M(:, :)
     real(dm) Matrix_Diag(n)
     integer i
 
-    do i=1,n
-        Matrix_Diag(i) = M(i,i)
+    do i = 1, n
+        Matrix_Diag(i) = M(i, i)
     end do
 
     end function Matrix_Diag
 
-    function ILAENV_wrap(i,S1,S2,a,b,c,d)
+    function ILAENV_wrap(i, S1, S2, a, b, c, d)
     integer ILAENV_wrap
-    integer, intent(in) :: i,a,b,c,d
-    character(LEN=*), intent(in) :: S1, S2
+    integer, intent(in) :: i, a, b, c, d
+    character(len=*), intent(in) :: S1, S2
     integer, external :: ILAENV
 
-    !If you don't have ILAENV in math library, change routine to return some positive integer
-    !that is a guess at the blocksize
+    ! If you don't have ILAENV in math library, change routine to return some positive integer
+    ! that is a guess at the blocksize
 #ifdef MATRIX_SINGLE
     ILAENV_wrap = 16
 #else
-    ILAENV_wrap =  ILAENV(i,S1,S2,a,b,c,d)
+    ILAENV_wrap = ILAENV(i, S1, S2, a, b, c, d)
 #endif
     !!!IFC
-    end  function ILAENV_wrap
 
+    end function ILAENV_wrap
 
-    subroutine Matrix_Diagonalize(M, diag, n)
-    !Does m = U diag U^T, returning U in M
+    subroutine Matrix_Diagonalize(m, diag, n)
+    ! Does m = U diag U^T, returning U in M
     integer, intent(in) :: n
-    real(dm), intent(inout):: m(n,n)
+    real(dm), intent(inout) :: m(n, n)
     real(dm), intent(out) :: diag(n)
     integer ierr, tmpsize
     real(dm), allocatable, dimension(:) :: tmp
 
-    call Matrix_Start('Diagonalize')
+    call Matrix_start('Diagonalize')
 #ifdef MATRIX_SINGLE
-    tmpsize =  max( (ILAENV_wrap(1,'SSYTRD','U',n,n,n,n)+2)*N,max(1,3*n-1))  !3*n**2
+    tmpsize = max((ILAENV_wrap(1, 'SSYTRD', 'U', n, n, n, n) + 2)*n, max(1, 3*n - 1)) ! 3*n**2
     allocate(tmp(tmpsize));
-    call SSYEV('V','U',n,m,n,diag,tmp,tmpsize,ierr) !evalues and vectors of symmetric matrix
+    call SSYEV('V', 'U', n, m, n, diag, tmp, tmpsize, ierr) ! evalues and vectors of symmetric matrix
 #else
-    tmpsize =  max( (ILAENV_wrap(1,'DSYTRD','U',n,n,n,n)+2)*N,max(1,3*n-1))  !3*n**2
+    tmpsize = max((ILAENV_wrap(1, 'DSYTRD', 'U', n, n, n, n) + 2)*n, max(1, 3*n - 1)) ! 3*n**2
     allocate(tmp(tmpsize));
-    call DSYEV('V','U',n,m,n,diag,tmp,tmpsize,ierr) !evalues and vectors of symmetric matrix
+    call DSYEV('V', 'U', n, m, n, diag, tmp, tmpsize, ierr) ! evalues and vectors of symmetric matrix
 #endif
     if (ierr /= 0) call MpiStop('Error in Matrix_Diagonalize')
     deallocate(tmp)
-    call Matrix_End('Diagonalize')
+    call Matrix_end('Diagonalize')
 
     end subroutine Matrix_Diagonalize
 
-    subroutine Matrix_Diagonalize_DC(M, diag, n)
-    !Complex version. Does m = U diag U^dag, returning U in M
+    subroutine Matrix_Diagonalize_DC(m, diag, n)
+    ! Complex version. Does m = U diag U^dag, returning U in M
     integer, intent(in) :: n
-    real(dm), intent(inout):: m(n,n)
+    real(dm), intent(inout) :: m(n, n)
     real(dm), intent(out) :: diag(n)
-    integer ierr, tmpsize ,isize
+    integer ierr, tmpsize, isize
     real(dm), allocatable, dimension(:) :: tmp
-    integer, allocatable,dimension(:):: iwork
+    integer, allocatable, dimension(:) :: iwork
 
-    call Matrix_Start('Diagonalize')
+    call Matrix_start('Diagonalize')
 
     if (matrix_method == Mat_DC) then
-        !Divide and conquer
-        tmpsize = 1 + 6*N + 2*N**2
-        isize = 3+5*N
+        ! Divide and conquer
+        tmpsize = 1 + 6*n + 2*n**2
+        isize = 3 + 5*n
         allocate(tmp(tmpsize))
         allocate(iwork(isize))
 #ifdef MATRIX_SINGLE
-        call SSYEVD('V','U',n,M,n,diag,tmp,tmpsize,iwork,isize,ierr) !evalues and vectors of hermitian matrix
+        call SSYEVD('V', 'U', n, m, n, diag, tmp, tmpsize, iwork, isize, ierr) ! evalues and vectors of hermitian matrix
 #else
-        call DSYEVD('V','U',n,M,n,diag,tmp,tmpsize,iwork,isize,ierr) !evalues and vectors of hermitian matrix
+        call DSYEVD('V', 'U', n, m, n, diag, tmp, tmpsize, iwork, isize, ierr) ! evalues and vectors of hermitian matrix
 #endif
         deallocate(iwork)
         deallocate(tmp)
     else
-        call Matrix_Diagonalize(M, diag, n)
+        call Matrix_Diagonalize(m, diag, n)
     end if
 
     if (ierr /= 0) call MpiStop('Error in Matrix_Diagonalize')
 
-    call Matrix_End('Diagonalize')
+    call Matrix_end('Diagonalize')
 
     end subroutine Matrix_Diagonalize_DC
 
-
-
     subroutine Matrix_Root(M, n, pow)
-    !Does M**pow for symmetric M using U D**pow U^T
-    !Not optimized for large matrices
+    ! Does M**pow for symmetric M using U D**pow U^T
+    ! Not optimized for large matrices
     integer, intent(in) :: n
-    real(dm), intent(inout):: M(n,n)
-    real(dm), allocatable :: Tmp(:,:)
+    real(dm), intent(inout) :: M(n, n)
+    real(dm), allocatable :: Tmp(:, :)
     real(dm), intent(in) :: pow
 
     real(dm), allocatable :: diag(:)
     integer i
 
-    allocate(Tmp(n,n), diag(n))
+    allocate(Tmp(n, n), diag(n))
     call Matrix_Diagonalize(M, diag, n)
     Tmp = M
     diag = diag**pow
     do i = 1, n
-        M(:,i) = M(:,i)*diag(i)
+        M(:, i) = M(:, i)*diag(i)
     end do
-    M = matmul(M,transpose(Tmp))
+    M = matmul(M, transpose(Tmp))
 
     end subroutine Matrix_Root
 
-
-    subroutine Matrix_Diagonalize_Partial(M, diag, n, emin,emax, nfound)
-    !Real version. Does m = U diag U^dag, returning U in M
-    !Assumes up to nfound values will be found. nfound set to true value on exit
+    subroutine Matrix_Diagonalize_Partial(m, diag, n, emin, emax, nfound)
+    ! Real version. Does m = U diag U^dag, returning U in M
+    ! Assumes up to nfound values will be found. nfound set to true value on exit
     integer, intent(in) :: n
-    real(dm), intent(inout):: m(:,:)
+    real(dm), intent(inout) :: m(:, :)
     real(dm), intent(out) :: diag(:)
-    real(dm), intent(in) :: emin,emax
+    real(dm), intent(in) :: emin, emax
     integer, intent(inout) :: nfound
     integer ierr, worksize, LIWork
     real(dm), allocatable, dimension(:) :: work
-    real(dm), allocatable, dimension(:,:) :: tmp
-    integer, allocatable,dimension(:):: supp,iwork
+    real(dm), allocatable, dimension(:, :) :: tmp
+    integer, allocatable, dimension(:) :: supp, iwork
     real(dm) wsize(1)
-    real(dm)  atol
+    real(dm) atol
     integer ISize(1)
 
     atol = 1d-9
-    call Matrix_Start('Matrix_Diagonalize_Partial')
-    allocate(tmp(n,nfound))
-    allocate(Supp(n))
-    !Query
-    WorkSize = -1
+    call Matrix_start('Matrix_Diagonalize_Partial')
+    allocate(tmp(n, nfound))
+    allocate(supp(n))
+    ! Query
+    worksize = -1
     LIWork = -1
 #ifdef MATRIX_SINGLE
-    call SSYEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,WSize,WorkSize,ISize,LIWork,ierr  )
+    call SSYEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, wsize, worksize, ISize, LIWork, ierr)
 #else
-    call DSYEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,WSize,WorkSize,ISize,LIWork,ierr  )
+    call DSYEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, wsize, worksize, ISize, LIWork, ierr)
 #endif
-    WorkSize = Real(WSize(1))
+    worksize = real(wsize(1))
     LIWork = ISize(1)
-    allocate(Work(WorkSize),IWork(LIWork))
+    allocate(work(worksize), iwork(LIWork))
 #ifdef MATRIX_SINGLE
-    call SSYEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,Work,WorkSize,IWork,LIWork,ierr )
+    call SSYEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, work, worksize, iwork, LIWork, ierr)
 #else
-    call DSYEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,Work,WorkSize,IWork,LIWork,ierr )
+    call DSYEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, work, worksize, iwork, LIWork, ierr)
 #endif
-    deallocate(Supp,Work,IWork)
+    deallocate(supp, work, iwork)
     if (ierr /= 0) call MpiStop('Matrix_Diagonalize_Partial: Error')
-    M(1:n,1:nfound) = tmp(1:n,1:nfound)  !nfound now different
+    m(1:n, 1:nfound) = tmp(1:n, 1:nfound) ! nfound now different
     deallocate(tmp)
-    call Matrix_End('Matrix_Diagonalize_Partial')
+    call Matrix_end('Matrix_Diagonalize_Partial')
 
     end subroutine Matrix_Diagonalize_Partial
 
-
-    subroutine Matrix_CDiagonalize_Partial(M, diag, n, emin,emax, nfound)
-    !Complex version. Does m = U diag U^dag, returning U in M
-    !Assumes up to nfound values will be found. nfound set to true value on exit
+    subroutine Matrix_CDiagonalize_Partial(m, diag, n, emin, emax, nfound)
+    ! Complex version. Does m = U diag U^dag, returning U in M
+    ! Assumes up to nfound values will be found. nfound set to true value on exit
     integer, intent(in) :: n
-    complex(dm), intent(inout):: m(:,:)
+    complex(dm), intent(inout) :: m(:, :)
     real(dm), intent(out) :: diag(:)
-    real(dm), intent(in) :: emin,emax
+    real(dm), intent(in) :: emin, emax
     integer, intent(inout) :: nfound
     integer ierr, worksize, LRWork, LIWork
     real(dm), allocatable, dimension(:) :: Rwork
     complex(dm), allocatable, dimension(:) :: work
-    complex(dm), allocatable, dimension(:,:) :: tmp
-    integer, allocatable,dimension(:):: supp,iwork
+    complex(dm), allocatable, dimension(:, :) :: tmp
+    integer, allocatable, dimension(:) :: supp, iwork
     complex(dm) wsize(1)
     real(dm) Rsize(1), atol
     integer ISize(1)
 
     atol = 1d-9
-    call Matrix_Start('Matrix_CDiagonalize_Partial')
-    allocate(tmp(n,nfound))
-    allocate(Supp(n))
-    !Query
-    WorkSize = -1
+    call Matrix_start('Matrix_CDiagonalize_Partial')
+    allocate(tmp(n, nfound))
+    allocate(supp(n))
+    ! Query
+    worksize = -1
     LRWork = -1
     LIWork = -1
 #ifdef MATRIX_SINGLE
-    call CHEEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,WSize,WorkSize,RSize,LRWork,ISize,LIWork,ierr  )
+    call CHEEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, wsize, worksize, Rsize, LRWork, ISize, LIWork, ierr)
 #else
-    call ZHEEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,WSize,WorkSize,RSize,LRWork,ISize,LIWork,ierr  )
+    call ZHEEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, wsize, worksize, Rsize, LRWork, ISize, LIWork, ierr)
 #endif
-    WorkSize = Real(WSize(1))
-    LRWork = RSize(1)
+    worksize = real(wsize(1))
+    LRWork = Rsize(1)
     LIWork = ISize(1)
-    allocate(Work(WorkSize),RWork(LRWork),IWork(LIWork))
+    allocate(work(worksize), Rwork(LRWork), iwork(LIWork))
 #ifdef MATRIX_SINGLE
-    call CHEEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,Work,WorkSize,RWork,LRWork,IWork,LIWork,ierr )
+    call CHEEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, work, worksize, Rwork, LRWork, iwork, LIWork, ierr)
 #else
-    call ZHEEVR('V','V','U',n,M,Size(M,DIM=1),emin,emax,0,0,atol,nfound,diag,tmp,Size(TMP,DIM=1),&
-        Supp,Work,WorkSize,RWork,LRWork,IWork,LIWork,ierr )
+    call ZHEEVR('V', 'V', 'U', n, m, size(m, dim=1), emin, emax, 0, 0, atol, nfound, diag, tmp, size(tmp, dim=1), &
+        supp, work, worksize, Rwork, LRWork, iwork, LIWork, ierr)
 #endif
-    deallocate(Supp,Work,RWork,IWork)
+    deallocate(supp, work, Rwork, iwork)
     if (ierr /= 0) call MpiStop('Matrix_CDiagonalize_Partial: Error')
-    M(1:n,1:nfound) = tmp(1:n,1:nfound)  !nfound now different
+    m(1:n, 1:nfound) = tmp(1:n, 1:nfound) ! nfound now different
     deallocate(tmp)
-    call Matrix_End('Matrix_CDiagonalize_Partial')
-
+    call Matrix_end('Matrix_CDiagonalize_Partial')
 
     end subroutine
 
-
-    subroutine Matrix_CDiagonalize(M, diag, n)
-    !Complex version. Does m = U diag U^dag, returning U in M
+    subroutine Matrix_CDiagonalize(m, diag, n)
+    ! Complex version. Does m = U diag U^dag, returning U in M
     integer, intent(in) :: n
-    complex(dm), intent(inout):: m(n,n)
+    complex(dm), intent(inout) :: m(n, n)
     real(dm), intent(out) :: diag(n)
-    integer ierr, tmpsize ,isize, rworksize
+    integer ierr, tmpsize, isize, rworksize
     real(dm), allocatable, dimension(:) :: Rwork
     complex(dm), allocatable, dimension(:) :: tmp
-    integer, allocatable,dimension(:):: iwork
+    integer, allocatable, dimension(:) :: iwork
 
-    call Matrix_Start('CDiagonalize')
+    call Matrix_start('CDiagonalize')
 
     if (matrix_method == Mat_DC) then
-        !Divide and conquer
-        tmpsize = 2*N + N**2
-        rworksize =  1 + 4*N + 2*N*int(log(real(N))/log(2.)+1) + 3*N**2
-        isize =  (2 + 5*N)*4
-        allocate(tmp(tmpsize),rwork(rworksize))
+        ! Divide and conquer
+        tmpsize = 2*n + n**2
+        rworksize = 1 + 4*n + 2*n*int(log(real(n))/log(2.) + 1) + 3*n**2
+        isize = (2 + 5*n)*4
+        allocate(tmp(tmpsize), Rwork(rworksize))
         allocate(iwork(isize))
 #ifdef MATRIX_SINGLE
-        call CHEEVD('V','U',n,M,n,diag,tmp,tmpsize,Rwork,rworksize,iwork,isize,ierr) !evalues and vectors of hermitian matrix
+        ! evalues and vectors of hermitian matrix
+        call CHEEVD('V', 'U', n, m, n, diag, tmp, tmpsize, Rwork, rworksize, iwork, isize, ierr)
 #else
-        call ZHEEVD('V','U',n,M,n,diag,tmp,tmpsize,Rwork,rworksize,iwork,isize,ierr) !evalues and vectors of hermitian matrix
+        ! evalues and vectors of hermitian matrix
+        call ZHEEVD('V', 'U', n, m, n, diag, tmp, tmpsize, Rwork, rworksize, iwork, isize, ierr)
 #endif
         deallocate(iwork)
     else
-        rworksize =  max(1, 3*n-2)
+        rworksize = max(1, 3*n - 2)
 #ifdef MATRIX_SINGLE
-        tmpsize = max( (ILAENV_wrap(1,'CHETRD','U',n,n,n,n)+1)*N,max(1,2*n-1)) !   3*n**2
-        allocate(tmp(tmpsize),rwork(rworksize));
-        call CHEEV('V','U',n,m,n,diag,tmp,tmpsize,Rwork,ierr) !evalues and vectors of hermitian matrix
+        tmpsize = max((ILAENV_wrap(1, 'CHETRD', 'U', n, n, n, n) + 1)*n, max(1, 2*n - 1)) ! 3*n**2
+        allocate(tmp(tmpsize), Rwork(rworksize));
+        call CHEEV('V', 'U', n, m, n, diag, tmp, tmpsize, Rwork, ierr) ! evalues and vectors of hermitian matrix
 #else
-        tmpsize = max( (ILAENV_wrap(1,'ZHETRD','U',n,n,n,n)+1)*N,max(1,2*n-1)) !   3*n**2
-        allocate(tmp(tmpsize),rwork(rworksize));
-        call ZHEEV('V','U',n,m,n,diag,tmp,tmpsize,Rwork,ierr) !evalues and vectors of hermitian matrix
+        tmpsize = max((ILAENV_wrap(1, 'ZHETRD', 'U', n, n, n, n) + 1)*n, max(1, 2*n - 1)) ! 3*n**2
+        allocate(tmp(tmpsize), Rwork(rworksize));
+        call ZHEEV('V', 'U', n, m, n, diag, tmp, tmpsize, Rwork, ierr) ! evalues and vectors of hermitian matrix
 #endif
     end if
 
     if (ierr /= 0) call MpiStop('Error in Matrix_CDiagonalize')
-    deallocate(tmp,rwork)
+    deallocate(tmp, Rwork)
 
-    call Matrix_End('CDiagonalize')
+    call Matrix_end('CDiagonalize')
 
     end subroutine Matrix_CDiagonalize
 
     function Matrix_CTrace(M)
-    complex(dm), intent(in) :: M(:,:)
-    complex(dm) tmp,Matrix_CTrace
+    complex(dm), intent(in) :: M(:, :)
+    complex(dm) tmp, Matrix_CTrace
     integer i
 
-    if (size(M,dim=1) /= size(M,dim=2)) call MpiStop('Matrix_CTrace: non-square matrix')
-    tmp =0
-    do i=1,size(M,dim=1)
-        tmp = tmp + M(i,i)
+    if (size(M, dim=1) /= size(M, dim=2)) call MpiStop('Matrix_CTrace: non-square matrix')
+    tmp = 0
+    do i = 1, size(M, dim=1)
+        tmp = tmp + M(i, i)
     end do
     Matrix_CTrace = tmp
 
     end function Matrix_CTrace
 
     function Matrix_Trace(M)
-    real(dm), intent(in) :: M(:,:)
-    real(dm) tmp,Matrix_Trace
+    real(dm), intent(in) :: M(:, :)
+    real(dm) tmp, Matrix_Trace
     integer i
 
-    if (size(M,dim=1) /= size(M,dim=2)) call mpiStop('Matrix_Trace: non-square matrix')
-    tmp =0
-    do i=1,size(M,dim=1)
-        tmp = tmp + M(i,i)
+    if (size(M, dim=1) /= size(M, dim=2)) call MpiStop('Matrix_Trace: non-square matrix')
+    tmp = 0
+    do i = 1, size(M, dim=1)
+        tmp = tmp + M(i, i)
     end do
     Matrix_Trace = tmp
 
     end function Matrix_Trace
 
-
-    function MatrixSym_LogDet(mat) result (logDet)
-    real(dm), intent(in) :: mat(:,:)
+    function MatrixSym_LogDet(mat) result(logDet)
+    real(dm), intent(in) :: mat(:, :)
     real(dm) logDet
-    real(dm), allocatable :: Tmp(:,:)
+    real(dm), allocatable :: Tmp(:, :)
     integer i
 
-    if (size(mat,dim=1) /= size(mat,dim=2)) call mpiStop('MatrixSym_LogDet: non-square matrix')
-    allocate(Tmp(size(mat,dim=1),size(mat,dim=1)))
+    if (size(mat, dim=1) /= size(mat, dim=2)) call MpiStop('MatrixSym_LogDet: non-square matrix')
+    allocate(Tmp(size(mat, dim=1), size(mat, dim=1)))
     Tmp = mat
-    call Matrix_Cholesky(tmp)
-    logDet =0
-    do i=1, size(mat,dim=1)
-        logDet = logDet  + log(tmp(i,i))
+    call Matrix_Cholesky(Tmp)
+    logDet = 0
+    do i = 1, size(mat, dim=1)
+        logDet = logDet + log(Tmp(i, i))
     end do
     logDet = 2._dm*logDet
 
     end function MatrixSym_LogDet
 
-
-    subroutine Matrix_CRotateSymm(Mat,U,m,Out,triangular)
-    !Gets U^dag Mat U
-    integer, intent(in) ::m
-    complex(dm), intent(in) :: Mat(:,:),U(:,:)
-    complex(dm) Out(:,:)
-    complex(dm), dimension(:,:), allocatable :: C
+    subroutine Matrix_CRotateSymm(Mat, U, m, Out, triangular)
+    ! Gets U^dag Mat U
+    integer, intent(in) :: m
+    complex(dm), intent(in) :: Mat(:, :), U(:, :)
+    complex(dm) Out(:, :)
+    complex(dm), dimension(:, :), allocatable :: C
     integer n
     logical, intent(in), optional :: triangular
     logical :: triang
 
-    call Matrix_Start('CRotateSymm')
+    call Matrix_start('CRotateSymm')
 
     if (present(triangular)) then
-        triang=triangular
+        triang = triangular
     else
-        triang=.false.
+        triang = .false.
     end if
 
-    n = Size(Mat,DIM=1)
-    if (n /= Size(Mat,DIM=2)) call mpiStop('Matrix_CRotateSymm: Need square matrix')
-    if (n /= Size(U,DIM=1)) call MpiStop('Matrix_CRotateSymm: Matrix size mismatch')
-    if (Size(Out,DIM=1) < m .or. Size(Out,DIM=2) < m) &
+    n = size(Mat, dim=1)
+    if (n /= size(Mat, dim=2)) call MpiStop('Matrix_CRotateSymm: Need square matrix')
+    if (n /= size(U, dim=1)) call MpiStop('Matrix_CRotateSymm: Matrix size mismatch')
+    if (size(Out, dim=1) < m .or. size(Out, dim=2) < m) &
         call MpiStop('Matrix_CRotateSymm: Wrong output size')
 
     if (matrix_method == Mat_F90) then
-        Out = matmul(matmul(transpose(conjg(U(1:n,1:m))),Mat),U(1:n,1:m))
+        Out = matmul(matmul(transpose(conjg(U(1:n, 1:m))), Mat), U(1:n, 1:m))
     else
 #ifdef MATRIX_SINGLE
         if (triang) then
-            if (m/=n) call MpiStop('Matrix_CRotateSymm: Matrices must be same size')
-            call CHEMM('L','U',n,n,COne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),CZero,Out,Size(Out,Dim=1))
-            call CTRMM('Left','Upper','Complex-Transpose','Not-unit',n,n,COne,U,Size(U,DIM=1),Out,Size(Out,Dim=1))
+            if (m /= n) call MpiStop('Matrix_CRotateSymm: Matrices must be same size')
+            call CHEMM('L', 'U', n, n, COne, Mat, size(Mat, dim=1), U, size(U, dim=1), CZero, Out, size(Out, dim=1))
+            call CTRMM('Left', 'Upper', 'Complex-Transpose', 'Not-unit', n, n, COne, U, size(U, dim=1), Out, &
+                size(Out, dim=1))
         else
-            allocate(C(n,m))
-            call CHEMM('L','U',n,m,COne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),CZero,C,n)
-            call CGEMM('C','N',m,m,n,COne,U,Size(U,DIM=1),C,n,CZero,Out,Size(Out,Dim=1))
+            allocate(C(n, m))
+            call CHEMM('L', 'U', n, m, COne, Mat, size(Mat, dim=1), U, size(U, dim=1), CZero, C, n)
+            call CGEMM('C', 'N', m, m, n, COne, U, size(U, dim=1), C, n, CZero, Out, size(Out, dim=1))
             deallocate(C)
         end if
 #else
         if (triang) then
-            if (m/=n) call MpiStop('Matrix_CRotateSymm: Matrices must be same size')
-            call ZHEMM('L','U',n,n,COne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),CZero,Out,Size(Out,Dim=1))
-            call ZTRMM('Left','Upper','Complex-Transpose','Not-unit',n,n,COne,U,Size(U,DIM=1),Out,Size(Out,Dim=1))
+            if (m /= n) call MpiStop('Matrix_CRotateSymm: Matrices must be same size')
+            call ZHEMM('L', 'U', n, n, COne, Mat, size(Mat, dim=1), U, size(U, dim=1), CZero, Out, size(Out, dim=1))
+            call ZTRMM('Left', 'Upper', 'Complex-Transpose', 'Not-unit', n, n, COne, U, size(U, dim=1), Out, &
+                size(Out, dim=1))
         else
-            allocate(C(n,m))
-            call ZHEMM('L','U',n,m,COne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),CZero,C,n)
-            call ZGEMM('C','N',m,m,n,COne,U,Size(U,DIM=1),C,n,CZero,Out,Size(Out,Dim=1))
+            allocate(C(n, m))
+            call ZHEMM('L', 'U', n, m, COne, Mat, size(Mat, dim=1), U, size(U, dim=1), CZero, C, n)
+            call ZGEMM('C', 'N', m, m, n, COne, U, size(U, dim=1), C, n, CZero, Out, size(Out, dim=1))
             deallocate(C)
         end if
 #endif
     end if
-    call Matrix_End('CRotateSymm')
-
+    call Matrix_end('CRotateSymm')
 
     end subroutine Matrix_CRotateSymm
 
-    subroutine Matrix_RotateSymm(Mat,U,m,Out, triangular)
-    !Gets U^T Mat U
-    !If triangular U = Upper triangular (U^T lower triangular)
-    integer, intent(in) ::m
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) Out(:,:)
-    real(dm), dimension(:,:), allocatable :: C
+    subroutine Matrix_RotateSymm(Mat, U, m, Out, triangular)
+    ! Gets U^T Mat U
+    ! If triangular U = Upper triangular (U^T lower triangular)
+    integer, intent(in) :: m
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) Out(:, :)
+    real(dm), dimension(:, :), allocatable :: C
     logical, intent(in), optional :: triangular
     logical triang
     integer n
 
-    call Matrix_Start('RotateSymm')
+    call Matrix_start('RotateSymm')
 
     if (present(triangular)) then
-        triang=triangular
+        triang = triangular
     else
-        triang=.false.
+        triang = .false.
     end if
 
-    n = Size(Mat,DIM=1)
-    if (n /= Size(Mat,DIM=2)) call MpiStop('Matrix_RotateSymm: Need square matrix')
-    if (n /= Size(U,DIM=1)) call MpiStop('Matrix_RotateSymm: Matrix size mismatch')
-    if (Size(Out,DIM=1) < m .or. Size(Out,DIM=2) < m) &
+    n = size(Mat, dim=1)
+    if (n /= size(Mat, dim=2)) call MpiStop('Matrix_RotateSymm: Need square matrix')
+    if (n /= size(U, dim=1)) call MpiStop('Matrix_RotateSymm: Matrix size mismatch')
+    if (size(Out, dim=1) < m .or. size(Out, dim=2) < m) &
         call MpiStop('Matrix_RotateSymm: Wrong output size')
 
     if (matrix_method == Mat_F90) then
-        Out = matmul(matmul(transpose(U(1:n,1:m)),Mat),U(1:n,1:m))
+        Out = matmul(matmul(transpose(U(1:n, 1:m)), Mat), U(1:n, 1:m))
     else
 #ifdef MATRIX_SINGLE
         if (triang) then
-            if (m/=n) call MpiStop('Matrix_RotateSymm: Matrices must be same size')
-            call SSYMM('L','U',n,n,ROne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),RZero,Out,Size(Out,Dim=1))
-            call STRMM('Left','Upper','Transpose','Not-unit',n,n,ROne,U,Size(U,DIM=1),Out,Size(Out,Dim=1))
+            if (m /= n) call MpiStop('Matrix_RotateSymm: Matrices must be same size')
+            call SSYMM('L', 'U', n, n, ROne, Mat, size(Mat, dim=1), U, size(U, dim=1), RZero, Out, size(Out, dim=1))
+            call STRMM('Left', 'Upper', 'Transpose', 'Not-unit', n, n, ROne, U, size(U, dim=1), Out, size(Out, dim=1))
         else
-            allocate(C(n,m))
-            call SSYMM('L','U',n,m,ROne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),RZero,C,n)
-            call SGEMM('T','N',m,m,n,ROne,U,Size(U,DIM=1),C,n,RZero,Out,Size(Out,Dim=1))
+            allocate(C(n, m))
+            call SSYMM('L', 'U', n, m, ROne, Mat, size(Mat, dim=1), U, size(U, dim=1), RZero, C, n)
+            call SGEMM('T', 'N', m, m, n, ROne, U, size(U, dim=1), C, n, RZero, Out, size(Out, dim=1))
             deallocate(C)
         end if
 #else
         if (triang) then
-            if (m/=n) call MpiStop('Matrix_RotateSymm: Matrices must be same size')
-            call DSYMM('L','U',n,n,ROne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),RZero,Out,Size(Out,Dim=1))
-            call DTRMM('Left','Upper','Transpose','Not-unit',n,n,ROne,U,Size(U,DIM=1),Out,Size(Out,Dim=1))
+            if (m /= n) call MpiStop('Matrix_RotateSymm: Matrices must be same size')
+            call DSYMM('L', 'U', n, n, ROne, Mat, size(Mat, dim=1), U, size(U, dim=1), RZero, Out, size(Out, dim=1))
+            call DTRMM('Left', 'Upper', 'Transpose', 'Not-unit', n, n, ROne, U, size(U, dim=1), Out, size(Out, dim=1))
         else
-            allocate(C(n,m))
-            call DSYMM('L','U',n,m,ROne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),RZero,C,n)
-            call DGEMM('T','N',m,m,n,ROne,U,Size(U,DIM=1),C,n,RZero,Out,Size(Out,Dim=1))
+            allocate(C(n, m))
+            call DSYMM('L', 'U', n, m, ROne, Mat, size(Mat, dim=1), U, size(U, dim=1), RZero, C, n)
+            call DGEMM('T', 'N', m, m, n, ROne, U, size(U, dim=1), C, n, RZero, Out, size(Out, dim=1))
             deallocate(C)
         end if
 #endif
     end if
-    call Matrix_End('RotateSymm')
-
+    call Matrix_end('RotateSymm')
 
     end subroutine Matrix_RotateSymm
 
+    subroutine Matrix_RotateAntiSymm(Mat, U, m, Out)
+    ! Gets U^T Mat U
+    ! Where Mat = -Mat^T
+    integer, intent(in) :: m
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) Out(:, :)
+    real(dm), dimension(:, :), allocatable :: C
+    integer i, j, n
 
-    subroutine Matrix_RotateAntiSymm(Mat,U,m,Out)
-    !Gets U^T Mat U
-    !Where Mat = -Mat^T
-    integer, intent(in) ::m
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) Out(:,:)
-    real(dm), dimension(:,:), allocatable :: C
-    integer i,j,n
+    call Matrix_start('RotateAntiSymm')
 
-    call Matrix_Start('RotateAntiSymm')
-
-    n = Size(Mat,DIM=1)
-    if (n /= Size(Mat,DIM=2)) call MpiStop('Matrix_RotateAntiSymm: Need square matrix')
-    if (n /= Size(U,DIM=1)) call MpiStop('Matrix_RotateAntiSymm: Matrix size mismatch')
-    if (Size(Out,DIM=1) < m .or. Size(Out,DIM=2) < m) &
+    n = size(Mat, dim=1)
+    if (n /= size(Mat, dim=2)) call MpiStop('Matrix_RotateAntiSymm: Need square matrix')
+    if (n /= size(U, dim=1)) call MpiStop('Matrix_RotateAntiSymm: Matrix size mismatch')
+    if (size(Out, dim=1) < m .or. size(Out, dim=2) < m) &
         call MpiStop('Matrix_RotateAntiSymm: Wrong output size')
 
     if (matrix_method == Mat_F90) then
-        Out = matmul(matmul(transpose(U(1:n,1:m)),Mat),U(1:n,1:m))
+        Out = matmul(matmul(transpose(U(1:n, 1:m)), Mat), U(1:n, 1:m))
     else
-        allocate(C(n,m))
-        C = U(1:n,1:m)
+        allocate(C(n, m))
+        C = U(1:n, 1:m)
 #ifdef MATRIX_SINGLE
-        call STRMM('Left','Lower','Not-Transpose','Not-unit',n,m,ROne,Mat,Size(Mat,DIM=1),C,Size(C,Dim=1))
-        call SGEMM('T','N',m,m,n,ROne,U,Size(U,DIM=1),C,n,RZero,Out,Size(Out,Dim=1))
+        call STRMM('Left', 'Lower', 'Not-Transpose', 'Not-unit', n, m, ROne, Mat, size(Mat, dim=1), C, size(C, dim=1))
+        call SGEMM('T', 'N', m, m, n, ROne, U, size(U, dim=1), C, n, RZero, Out, size(Out, dim=1))
 #else
-        call DTRMM('Left','Lower','Not-Transpose','Not-unit',n,m,ROne,Mat,Size(Mat,DIM=1),C,Size(C,Dim=1))
-        call DGEMM('T','N',m,m,n,ROne,U,Size(U,DIM=1),C,n,RZero,Out,Size(Out,Dim=1))
+        call DTRMM('Left', 'Lower', 'Not-Transpose', 'Not-unit', n, m, ROne, Mat, size(Mat, dim=1), C, size(C, dim=1))
+        call DGEMM('T', 'N', m, m, n, ROne, U, size(U, dim=1), C, n, RZero, Out, size(Out, dim=1))
 #endif
         deallocate(C)
     end if
 
-    do i=1, m
-        do j=1,i
-            Out(j,i) = Out(j,i) - Out(i,j)
-            out(i,j) = -Out(j,i)
+    do i = 1, m
+        do j = 1, i
+            Out(j, i) = Out(j, i) - Out(i, j)
+            Out(i, j) = -Out(j, i)
         end do
     end do
 
-    call Matrix_End('RotateAntiSymm')
+    call Matrix_end('RotateAntiSymm')
 
     end subroutine Matrix_RotateAntiSymm
 
-    subroutine Matrix_CMult_SymmRight(Mat,U,Out,a,b)
-    complex(dm), intent(in) :: Mat(:,:),U(:,:)
-    complex(dm) Out(:,:)
-    complex(dm), intent(in), optional :: a,b
-    complex(dm)  mult, beta
-    integer n,m
+    subroutine Matrix_CMult_SymmRight(Mat, U, Out, a, b)
+    complex(dm), intent(in) :: Mat(:, :), U(:, :)
+    complex(dm) Out(:, :)
+    complex(dm), intent(in), optional :: a, b
+    complex(dm) mult, beta
+    integer n, m
 
-    call Matrix_Start('CMult_SymmRight')
+    call Matrix_start('CMult_SymmRight')
 
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=2)
-    if (n /= Size(Mat,DIM=2) .or. n/=Size(U,DIM=1)) &
+    m = size(Mat, dim=1)
+    n = size(U, dim=2)
+    if (n /= size(Mat, dim=2) .or. n /= size(U, dim=1)) &
         call MpiStop('Matrix_CMult_SymmRight: Size mismatch')
     if (present(a)) then
         mult = a
@@ -818,36 +800,35 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            out = a*MatMul(Mat,U) + beta*Out
+            Out = a*MatMul(Mat, U) + beta*Out
         else
-            out = MatMul(Mat,U)
+            Out = MatMul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call CHEMM('R','U',m,n,mult,U,Size(U,DIM=1),Mat,Size(Mat,DIM=1),beta,Out,Size(Out,DIM=1))
+        call CHEMM('R', 'U', m, n, mult, U, size(U, dim=1), Mat, size(Mat, dim=1), beta, Out, size(Out, dim=1))
 #else
-        call ZHEMM('R','U',m,n,mult,U,Size(U,DIM=1),Mat,Size(Mat,DIM=1),beta,Out,Size(Out,DIM=1))
+        call ZHEMM('R', 'U', m, n, mult, U, size(U, dim=1), Mat, size(Mat, dim=1), beta, Out, size(Out, dim=1))
 #endif
     end if
 
-    call Matrix_End('CMult_SymmRight')
+    call Matrix_end('CMult_SymmRight')
 
     end subroutine Matrix_CMult_SymmRight
 
+    subroutine Matrix_CMult_SymmLeft(Mat, U, Out, a, b)
+    complex(dm), intent(in) :: Mat(:, :), U(:, :)
+    complex(dm) Out(:, :)
+    complex(dm), intent(in), optional :: a, b
+    complex(dm) mult, beta
+    integer n, m
 
-    subroutine Matrix_CMult_SymmLeft(Mat,U,Out,a,b)
-    complex(dm), intent(in) :: Mat(:,:),U(:,:)
-    complex(dm) Out(:,:)
-    complex(dm), intent(in), optional :: a,b
-    complex(dm)  mult, beta
-    integer n,m
+    call Matrix_start('CMult_SymmLeft')
 
-    call Matrix_Start('CMult_SymmLeft')
-
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=2)
-    if (m /= Size(U,DIM=1) .or. m/=Size(Mat,DIM=2)) &
+    m = size(Mat, dim=1)
+    n = size(U, dim=2)
+    if (m /= size(U, dim=1) .or. m /= size(Mat, dim=2)) &
         call MpiStop('Matrix_CMult_SymmLeft: Size mismatch')
     if (present(a)) then
         mult = a
@@ -861,38 +842,37 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            out = a*MatMul(Mat,U) + beta*Out
+            Out = a*MatMul(Mat, U) + beta*Out
         else
-            out = MatMul(Mat,U)
+            Out = MatMul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call CHEMM('L','U',m,n,mult,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),beta,Out,Size(Out,DIM=1))
+        call CHEMM('L', 'U', m, n, mult, Mat, size(Mat, dim=1), U, size(U, dim=1), beta, Out, size(Out, dim=1))
 #else
-        call ZHEMM('L','U',m,n,mult,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),beta,Out,Size(Out,DIM=1))
+        call ZHEMM('L', 'U', m, n, mult, Mat, size(Mat, dim=1), U, size(U, dim=1), beta, Out, size(Out, dim=1))
 #endif
     end if
 
-    call Matrix_End('CMult_SymmLeft')
+    call Matrix_end('CMult_SymmLeft')
 
     end subroutine Matrix_CMult_SymmLeft
 
-
-    subroutine Matrix_CMult(Mat,U,Out,a,b)
+    subroutine Matrix_CMult(Mat, U, Out, a, b)
     ! Out = a*Mat U + b*out
-    complex(dm), intent(in) :: Mat(:,:),U(:,:)
-    complex(dm) Out(:,:)
-    complex(dm), intent(in), optional :: a,b
-    complex(dm)  mult, beta
-    integer m,n,k
+    complex(dm), intent(in) :: Mat(:, :), U(:, :)
+    complex(dm) Out(:, :)
+    complex(dm), intent(in), optional :: a, b
+    complex(dm) mult, beta
+    integer m, n, k
 
-    call Matrix_Start('CMult')
+    call Matrix_start('CMult')
 
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=2)
-    k = Size(Mat,DIM=2)
-    if (k /= Size(U,DIM=1)) call MpiStop('Matrix_Mult: Matrix size mismatch')
+    m = size(Mat, dim=1)
+    n = size(U, dim=2)
+    k = size(Mat, dim=2)
+    if (k /= size(U, dim=1)) call MpiStop('Matrix_Mult: Matrix size mismatch')
     if (present(a)) then
         mult = a
     else
@@ -906,98 +886,91 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            out = a*MatMul(Mat,U) + beta*Out
+            Out = a*MatMul(Mat, U) + beta*Out
         else
-            out = MatMul(Mat,U)
+            Out = MatMul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call CGEMM('N','N',m,n,k,mult,Mat,m,U,k,beta,Out,Size(Out,Dim=1))
+        call CGEMM('N', 'N', m, n, k, mult, Mat, m, U, k, beta, Out, size(Out, dim=1))
 #else
-        call ZGEMM('N','N',m,n,k,mult,Mat,m,U,k,beta,Out,Size(Out,Dim=1))
+        call ZGEMM('N', 'N', m, n, k, mult, Mat, m, U, k, beta, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('CMult')
-
+    call Matrix_end('CMult')
 
     end subroutine Matrix_CMult
 
-
-    subroutine Matrix_MultSq_RepRight(Mat,U,a)
-    !U = a*Mat*U
-    real(dm), intent(in) :: Mat(:,:)
-    real(dm), intent(inout) ::U(:,:)
+    subroutine Matrix_MultSq_RepRight(Mat, U, a)
+    ! U = a*Mat*U
+    real(dm), intent(in) :: Mat(:, :)
+    real(dm), intent(inout) :: U(:, :)
     real(dm), intent(in), optional :: a
     real(dm) aa
-    integer m,n
-    real(dm), dimension(:,:), allocatable :: tmp
+    integer m, n
+    real(dm), dimension(:, :), allocatable :: tmp
 
-
-    m = Size(Mat,DIM=1)
-    n = Size(Mat,DIM=2)
+    m = size(Mat, dim=1)
+    n = size(Mat, dim=2)
     if (m /= n) call MpiStop('Matrix_MultSq: Matrix size mismatch')
-    m = Size(U,DIM=1)
-    n = Size(U,DIM=2)
+    m = size(U, dim=1)
+    n = size(U, dim=2)
     if (m /= n) call MpiStop('Matrix_MultSq: Matrix size mismatch')
 
-    allocate(tmp(n,n))
+    allocate(tmp(n, n))
     if (present(a)) then
-        aa=a
+        aa = a
     else
-        aa=ROne
+        aa = ROne
     end if
 
-    call Matrix_Mult(Mat,U,tmp,aa)
+    call Matrix_Mult(Mat, U, tmp, aa)
     U = tmp
     deallocate(tmp)
 
-    end  subroutine Matrix_MultSq_RepRight
+    end subroutine Matrix_MultSq_RepRight
 
-    subroutine Matrix_MultTri(Mat,L, side)
+    subroutine Matrix_MultTri(Mat, L, side)
     ! Mat -> L Mat or Mat L where L is lower triangular
-    real(dm), intent(inout) :: Mat(:,:)
-    real(dm), intent(in) :: L(:,:)
-    character(LEN=*), intent(in) :: side
-    integer m,n
+    real(dm), intent(inout) :: Mat(:, :)
+    real(dm), intent(in) :: L(:, :)
+    character(len=*), intent(in) :: side
+    integer m, n
 
-    call Matrix_Start('Matrix_MultTri')
+    call Matrix_start('Matrix_MultTri')
 
-    m = Size(Mat,DIM=1)
-    n = Size(Mat,DIM=2)
+    m = size(Mat, dim=1)
+    n = size(Mat, dim=2)
 
-    if (side(1:1)=='L') then
-        if (Size(L,DIM=2) /= m) call MpiStop('Matrix_MultTri: Matrix size mismatch')
+    if (side(1:1) == 'L') then
+        if (size(L, dim=2) /= m) call MpiStop('Matrix_MultTri: Matrix size mismatch')
     else
-        if (Size(L,DIM=1) /= n) call MpiStop('Matrix_MultTri: Matrix size mismatch')
+        if (size(L, dim=1) /= n) call MpiStop('Matrix_MultTri: Matrix size mismatch')
     end if
 #ifdef MATRIX_SINGLE
-    call STRMM(side,'Lower','Not-Transpose','Not-unit',m,n,ROne,L,Size(L,DIM=1),Mat,Size(Mat,Dim=1))
+    call STRMM(side, 'Lower', 'Not-Transpose', 'Not-unit', m, n, ROne, L, size(L, dim=1), Mat, size(Mat, dim=1))
 #else
-    call DTRMM(side,'Lower','Not-Transpose','Not-unit',m,n,ROne,L,Size(L,DIM=1),Mat,Size(Mat,Dim=1))
+    call DTRMM(side, 'Lower', 'Not-Transpose', 'Not-unit', m, n, ROne, L, size(L, dim=1), Mat, size(Mat, dim=1))
 #endif
-    call Matrix_End('Matrix_MultTri')
+    call Matrix_end('Matrix_MultTri')
 
     end subroutine Matrix_MultTri
 
-
-
-    subroutine Matrix_Mult(Mat,U,Out,a,b)
+    subroutine Matrix_Mult(Mat, U, Out, a, b)
     ! Out = a*Mat U + b*out
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) :: Out(:,:)
-    real(dm), intent(in), optional :: a,b
-    real(dm)  mult, beta
-    integer m,n,k
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) :: Out(:, :)
+    real(dm), intent(in), optional :: a, b
+    real(dm) mult, beta
+    integer m, n, k
 
-    call Matrix_Start('Mult')
+    call Matrix_start('Mult')
 
-
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=2)
-    k = Size(Mat,DIM=2)
-    if (k /= Size(U,DIM=1)) call MpiStop('Matrix_Mult: Matrix size mismatch')
-
+    m = size(Mat, dim=1)
+    n = size(U, dim=2)
+    k = size(Mat, dim=2)
+    if (k /= size(U, dim=1)) call MpiStop('Matrix_Mult: Matrix size mismatch')
 
     if (present(a)) then
         mult = a
@@ -1012,35 +985,34 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            out = a*MatMul(Mat,U) + beta*Out
+            Out = a*MatMul(Mat, U) + beta*Out
         else
-            out = MatMul(Mat,U)
+            Out = MatMul(Mat, U)
             if (mult /= ROne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call SGEMM('N','N',m,n,k,mult,Mat,m,U,k,beta,Out,Size(Out,Dim=1))
+        call SGEMM('N', 'N', m, n, k, mult, Mat, m, U, k, beta, Out, size(Out, dim=1))
 #else
-        call DGEMM('N','N',m,n,k,mult,Mat,m,U,k,beta,Out,Size(Out,Dim=1))
+        call DGEMM('N', 'N', m, n, k, mult, Mat, m, U, k, beta, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('Mult')
-
+    call Matrix_end('Mult')
 
     end subroutine Matrix_Mult
 
-    subroutine Matrix_Mult_SymmLeft(Mat,U,Out,a,b)
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) Out(:,:)
-    real(dm), intent(in), optional :: a,b
-    real(dm)  mult, beta
-    integer n,m
+    subroutine Matrix_Mult_SymmLeft(Mat, U, Out, a, b)
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) Out(:, :)
+    real(dm), intent(in), optional :: a, b
+    real(dm) mult, beta
+    integer n, m
 
-    call Matrix_Start('Mult_SymmLeft')
+    call Matrix_start('Mult_SymmLeft')
 
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=2)
-    if (m /= Size(U,DIM=1) .or. m/=Size(Mat,DIM=2)) &
+    m = size(Mat, dim=1)
+    n = size(U, dim=2)
+    if (m /= size(U, dim=1) .or. m /= size(Mat, dim=2)) &
         call MpiStop('Matrix_Mult_SymmLeft: Size mismatch')
     if (present(a)) then
         mult = a
@@ -1054,37 +1026,36 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            out = a*MatMul(Mat,U) + beta*Out
+            Out = a*MatMul(Mat, U) + beta*Out
         else
-            out = MatMul(Mat,U)
+            Out = MatMul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call SSYMM('L','U',m,n,mult,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),beta,Out,Size(Out,DIM=1))
+        call SSYMM('L', 'U', m, n, mult, Mat, size(Mat, dim=1), U, size(U, dim=1), beta, Out, size(Out, dim=1))
 #else
-        call DSYMM('L','U',m,n,mult,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),beta,Out,Size(Out,DIM=1))
+        call DSYMM('L', 'U', m, n, mult, Mat, size(Mat, dim=1), U, size(U, dim=1), beta, Out, size(Out, dim=1))
 #endif
     end if
 
-    call Matrix_End('Mult_SymmLeft')
+    call Matrix_end('Mult_SymmLeft')
 
     end subroutine Matrix_Mult_SymmLeft
 
-
-    subroutine Matrix_Mult_SymmRight(Mat,U,Out,a,b)
+    subroutine Matrix_Mult_SymmRight(Mat, U, Out, a, b)
     ! Out = a*Mat U + b*out
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) Out(:,:)
-    real(dm), intent(in), optional :: a,b
-    real(dm)  mult, beta
-    integer n,m
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) Out(:, :)
+    real(dm), intent(in), optional :: a, b
+    real(dm) mult, beta
+    integer n, m
 
-    call Matrix_Start('Mult_SymmRight')
+    call Matrix_start('Mult_SymmRight')
 
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=2)
-    if (n /= Size(Mat,DIM=2) .or. n/=Size(U,DIM=1)) &
+    m = size(Mat, dim=1)
+    n = size(U, dim=2)
+    if (n /= size(Mat, dim=2) .or. n /= size(U, dim=1)) &
         call MpiStop('Matrix_Mult_SymmRight: Size mismatch')
     if (present(a)) then
         mult = a
@@ -1098,87 +1069,81 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            out = a*MatMul(Mat,U) + beta*Out
+            Out = a*MatMul(Mat, U) + beta*Out
         else
-            out = MatMul(Mat,U)
+            Out = MatMul(Mat, U)
             if (mult /= ROne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call SSYMM('R','U',m,n,mult,U,Size(U,DIM=1),Mat,Size(Mat,DIM=1),beta,Out,Size(Out,DIM=1))
+        call SSYMM('R', 'U', m, n, mult, U, size(U, dim=1), Mat, size(Mat, dim=1), beta, Out, size(Out, dim=1))
 #else
-        call DSYMM('R','U',m,n,mult,U,Size(U,DIM=1),Mat,Size(Mat,DIM=1),beta,Out,Size(Out,DIM=1))
+        call DSYMM('R', 'U', m, n, mult, U, size(U, dim=1), Mat, size(Mat, dim=1), beta, Out, size(Out, dim=1))
 #endif
     end if
 
-    call Matrix_End('Mult_SymmRight')
+    call Matrix_end('Mult_SymmRight')
 
     end subroutine Matrix_Mult_SymmRight
 
+    subroutine Matrix_CMultGen(Mat, m, k, U, n, Out)
+    ! out(1:m,1:n) = MatMul(Mat(1:m,1:k),U(1:k,1:n))
+    integer, intent(in) :: m, k, n
+    complex(dm), intent(in) :: Mat(:, :), U(:, :)
+    complex(dm) Out(:, :)
 
-    subroutine Matrix_CMultGen(Mat,m,k,U,n,Out)
-    !     out(1:m,1:n) = MatMul(Mat(1:m,1:k),U(1:k,1:n))
-    integer, intent(in) :: m,k,n
-    complex(dm), intent(in) :: Mat(:,:),U(:,:)
-    complex(dm) Out(:,:)
+    call Matrix_start('CMultGen')
 
-    call Matrix_Start('CMultGen')
-
-    if (SIZE(Out,DIM=1) <m .or. Size(Out,Dim=2) < n) call MpiStop('Matrix_CMultGen: bad Out size')
+    if (size(Out, dim=1) < m .or. size(Out, dim=2) < n) call MpiStop('Matrix_CMultGen: bad Out size')
 
     if (matrix_method == Mat_F90) then
-        out(1:m,1:n) = MatMul(Mat(1:m,1:k),U(1:k,1:n))
+        Out(1:m, 1:n) = MatMul(Mat(1:m, 1:k), U(1:k, 1:n))
     else
 #ifdef MATRIX_SINGLE
-        call CGEMM('N','N',m,n,k,COne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),CZero,Out,Size(Out,Dim=1))
+        call CGEMM('N', 'N', m, n, k, COne, Mat, size(Mat, dim=1), U, size(U, dim=1), CZero, Out, size(Out, dim=1))
 #else
-        call ZGEMM('N','N',m,n,k,COne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),CZero,Out,Size(Out,Dim=1))
+        call ZGEMM('N', 'N', m, n, k, COne, Mat, size(Mat, dim=1), U, size(U, dim=1), CZero, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('CMultGen')
-
+    call Matrix_end('CMultGen')
 
     end subroutine Matrix_CMultGen
 
+    subroutine Matrix_MultGen(Mat, m, k, U, n, Out)
+    ! out(1:m,1:n) = MatMul(Mat(1:m,1:k),U(1:k,1:n))
+    integer, intent(in) :: m, k, n
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) Out(:, :)
 
+    call Matrix_start('MultGen')
 
-    subroutine Matrix_MultGen(Mat,m,k,U,n,Out)
-    !     out(1:m,1:n) = MatMul(Mat(1:m,1:k),U(1:k,1:n))
-    integer, intent(in) :: m,k,n
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) Out(:,:)
-
-    call Matrix_Start('MultGen')
-
-    if (SIZE(Out,DIM=1) <m .or. Size(Out,Dim=2) < n) call MpiStop('Matrix_MultGen: bad Out size')
+    if (size(Out, dim=1) < m .or. size(Out, dim=2) < n) call MpiStop('Matrix_MultGen: bad Out size')
 
     if (matrix_method == Mat_F90) then
-        out(1:m,1:n) = MatMul(Mat(1:m,1:k),U(1:k,1:n))
+        Out(1:m, 1:n) = MatMul(Mat(1:m, 1:k), U(1:k, 1:n))
     else
 #ifdef MATRIX_SINGLE
-        call SGEMM('N','N',m,n,k,ROne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),RZero,Out,Size(Out,Dim=1))
+        call SGEMM('N', 'N', m, n, k, ROne, Mat, size(Mat, dim=1), U, size(U, dim=1), RZero, Out, size(Out, dim=1))
 #else
-        call DGEMM('N','N',m,n,k,ROne,Mat,Size(Mat,DIM=1),U,Size(U,DIM=1),RZero,Out,Size(Out,Dim=1))
+        call DGEMM('N', 'N', m, n, k, ROne, Mat, size(Mat, dim=1), U, size(U, dim=1), RZero, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('MultGen')
-
+    call Matrix_end('MultGen')
 
     end subroutine Matrix_MultGen
 
-
-    subroutine Matrix_CMult_NT(Mat,U,Out,a,b)
+    subroutine Matrix_CMult_NT(Mat, U, Out, a, b)
     ! Out = a*Mat U^dag + b*out
-    complex(dm), intent(in) :: Mat(:,:),U(:,:)
-    complex(dm) Out(:,:)
-    complex(dm), intent(in), optional :: a,b
-    complex(dm)  mult, beta
-    integer m,n,k
+    complex(dm), intent(in) :: Mat(:, :), U(:, :)
+    complex(dm) Out(:, :)
+    complex(dm), intent(in), optional :: a, b
+    complex(dm) mult, beta
+    integer m, n, k
 
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=1)
-    k = Size(Mat,DIM=2)
-    if (k /= Size(U,DIM=2)) call MpiStop('Matrix_CMult_NT: Matrix size mismatch')
+    m = size(Mat, dim=1)
+    n = size(U, dim=1)
+    k = size(Mat, dim=2)
+    if (k /= size(U, dim=2)) call MpiStop('Matrix_CMult_NT: Matrix size mismatch')
     call Matrix_start('CMult_NT')
     if (present(a)) then
         mult = a
@@ -1193,35 +1158,34 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            Out = beta*Out + mult*matmul(Mat,conjg(transpose(U)))
+            Out = beta*Out + mult*matmul(Mat, conjg(transpose(U)))
         else
-            Out = matmul(Mat,conjg(transpose(U)))
-            if (mult/= COne) Out=Out*mult
+            Out = matmul(Mat, conjg(transpose(U)))
+            if (mult /= COne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call CGEMM('N','C',m,n,k,mult,Mat,m,U,n,beta,Out,Size(Out,Dim=1))
+        call CGEMM('N', 'C', m, n, k, mult, Mat, m, U, n, beta, Out, size(Out, dim=1))
 #else
-        call ZGEMM('N','C',m,n,k,mult,Mat,m,U,n,beta,Out,Size(Out,Dim=1))
+        call ZGEMM('N', 'C', m, n, k, mult, Mat, m, U, n, beta, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('CMult_NT')
-
+    call Matrix_end('CMult_NT')
 
     end subroutine Matrix_CMult_NT
 
-    subroutine Matrix_Mult_NT(Mat,U,Out,a,b)
+    subroutine Matrix_Mult_NT(Mat, U, Out, a, b)
     ! Out = a*Mat U^T + b*out
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) Out(:,:)
-    real(dm), intent(in), optional :: a,b
-    real(dm)  mult, beta
-    integer m,n,k
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) Out(:, :)
+    real(dm), intent(in), optional :: a, b
+    real(dm) mult, beta
+    integer m, n, k
 
-    m = Size(Mat,DIM=1)
-    n = Size(U,DIM=1)
-    k = Size(Mat,DIM=2)
-    if (k /= Size(U,DIM=2)) call MpiStop('Matrix_Mult_NT: Matrix size mismatch')
+    m = size(Mat, dim=1)
+    n = size(U, dim=1)
+    k = size(Mat, dim=2)
+    if (k /= size(U, dim=2)) call MpiStop('Matrix_Mult_NT: Matrix size mismatch')
     call Matrix_start('Mult_NT')
     if (present(a)) then
         mult = a
@@ -1236,38 +1200,36 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            Out = beta*Out + mult*matmul(Mat,transpose(U))
+            Out = beta*Out + mult*matmul(Mat, transpose(U))
         else
-            Out = matmul(Mat,transpose(U))
-            if (mult/= ROne) Out=Out*mult
+            Out = matmul(Mat, transpose(U))
+            if (mult /= ROne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call SGEMM('N','T',m,n,k,mult,Mat,m,U,n,beta,Out,Size(Out,Dim=1))
+        call SGEMM('N', 'T', m, n, k, mult, Mat, m, U, n, beta, Out, size(Out, dim=1))
 #else
-        call DGEMM('N','T',m,n,k,mult,Mat,m,U,n,beta,Out,Size(Out,Dim=1))
+        call DGEMM('N', 'T', m, n, k, mult, Mat, m, U, n, beta, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('Mult_NT')
-
+    call Matrix_end('Mult_NT')
 
     end subroutine Matrix_Mult_NT
 
-
-    subroutine Matrix_CMult_TN(Mat,U,Out,a,b)
+    subroutine Matrix_CMult_TN(Mat, U, Out, a, b)
     ! Out = a*Mat^dag U + b*Out
-    complex(dm), intent(in) :: Mat(:,:),U(:,:)
-    complex(dm) Out(:,:)
-    complex(dm), intent(in), optional :: a,b
-    complex(dm)  mult, beta
-    integer m,n,k
+    complex(dm), intent(in) :: Mat(:, :), U(:, :)
+    complex(dm) Out(:, :)
+    complex(dm), intent(in), optional :: a, b
+    complex(dm) mult, beta
+    integer m, n, k
 
-    m = Size(Mat,DIM=2)
-    n = Size(U,DIM=2)
-    k = Size(Mat,DIM=1)
-    if (k /= Size(U,DIM=1)) call MpiStop('Matrix_CMult_TN: Matrix size mismatch')
+    m = size(Mat, dim=2)
+    n = size(U, dim=2)
+    k = size(Mat, dim=1)
+    if (k /= size(U, dim=1)) call MpiStop('Matrix_CMult_TN: Matrix size mismatch')
 
-    call Matrix_Start('CMult_TN')
+    call Matrix_start('CMult_TN')
     if (present(a)) then
         mult = a
     else
@@ -1280,36 +1242,36 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            out = mult*MatMul(conjg(transpose(Mat)),U) + beta*out
+            Out = mult*MatMul(conjg(transpose(Mat)), U) + beta*Out
         else
-            out = MatMul(conjg(transpose(Mat)),U)
-            if (mult /= COne) out = out*mult
+            Out = MatMul(conjg(transpose(Mat)), U)
+            if (mult /= COne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call CGEMM('C','N',m,n,k,mult,Mat,k,U,k,beta,Out,Size(Out,Dim=1))
+        call CGEMM('C', 'N', m, n, k, mult, Mat, k, U, k, beta, Out, size(Out, dim=1))
 #else
-        call ZGEMM('C','N',m,n,k,mult,Mat,k,U,k,beta,Out,Size(Out,Dim=1))
+        call ZGEMM('C', 'N', m, n, k, mult, Mat, k, U, k, beta, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('CMult_TN')
+    call Matrix_end('CMult_TN')
 
     end subroutine Matrix_CMult_TN
 
-    subroutine Matrix_Mult_TN(Mat,U,Out,a,b)
+    subroutine Matrix_Mult_TN(Mat, U, Out, a, b)
     ! Out = a*Mat^dag U + b*Out
-    real(dm), intent(in) :: Mat(:,:),U(:,:)
-    real(dm) Out(:,:)
-    real(dm), intent(in), optional :: a,b
-    real(dm)  mult, beta
-    integer m,n,k
+    real(dm), intent(in) :: Mat(:, :), U(:, :)
+    real(dm) Out(:, :)
+    real(dm), intent(in), optional :: a, b
+    real(dm) mult, beta
+    integer m, n, k
 
-    m = Size(Mat,DIM=2)
-    n = Size(U,DIM=2)
-    k = Size(Mat,DIM=1)
-    if (k /= Size(U,DIM=1)) call MpiStop('Matrix_Mult_TN: Matrix size mismatch')
+    m = size(Mat, dim=2)
+    n = size(U, dim=2)
+    k = size(Mat, dim=1)
+    if (k /= size(U, dim=1)) call MpiStop('Matrix_Mult_TN: Matrix size mismatch')
 
-    call Matrix_Start('CMult_TN')
+    call Matrix_start('CMult_TN')
     if (present(a)) then
         mult = a
     else
@@ -1322,32 +1284,32 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            out = mult*MatMul(transpose(Mat),U) + beta*out
+            Out = mult*MatMul(transpose(Mat), U) + beta*Out
         else
-            out = MatMul(transpose(Mat),U)
-            if (mult /= COne) out = out*mult
+            Out = MatMul(transpose(Mat), U)
+            if (mult /= COne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call SGEMM('T','N',m,n,k,mult,Mat,k,U,k,beta,Out,Size(Out,Dim=1))
+        call SGEMM('T', 'N', m, n, k, mult, Mat, k, U, k, beta, Out, size(Out, dim=1))
 #else
-        call DGEMM('T','N',m,n,k,mult,Mat,k,U,k,beta,Out,Size(Out,Dim=1))
+        call DGEMM('T', 'N', m, n, k, mult, Mat, k, U, k, beta, Out, size(Out, dim=1))
 #endif
     end if
-    call Matrix_End('Mult_TN')
+    call Matrix_end('Mult_TN')
 
     end subroutine Matrix_Mult_TN
 
     subroutine Matrix_Cholesky(M, err, zeroed)
-    !Note upper triangular is not zeroed
-    real(dm), intent(inout):: M(:,:)
+    ! Note upper triangular is not zeroed
+    real(dm), intent(inout) :: M(:, :)
     integer n, info
     integer, optional :: err
     logical, intent(in), optional :: zeroed
     integer i
 
-    n=Size(M,DIM=1)
-    if (Size(M,DIM=2)/=n) call MpiStop('Matrix_Cholesky: non-square matrix')
+    n = size(M, dim=1)
+    if (size(M, dim=2) /= n) call MpiStop('Matrix_Cholesky: non-square matrix')
 
 #ifdef MATRIX_SINGLE
     call spotrf ('L', n, M, n, info)
@@ -1358,25 +1320,25 @@
     if (present(err)) then
         err = info
     else
-        if (info/=0) &
-            call MpiStop('Matrix_Cholesky: not positive definite '//trim(IntToStr(info)))
+        if (info /= 0) &
+            call MpiStop('Matrix_Cholesky: not positive definite ' // trim(IntToStr(info)))
     end if
 
-    if (info==0 .and. present(zeroed)) then
-        do i=1,n
-            M(1:i-1,i)=0
+    if (info == 0 .and. present(zeroed)) then
+        do i = 1, n
+            M(1:i - 1, i) = 0
         end do
     end if
 
     end subroutine Matrix_Cholesky
 
     subroutine Matrix_CCholesky(M)
-    !M = L L^\dag
-    complex(dm), intent(inout):: M(:,:)
+    ! M = L L^\dag
+    complex(dm), intent(inout) :: M(:, :)
     integer n, info
 
-    n=Size(M,DIM=1)
-    if (Size(M,DIM=2)/=n) call MpiStop('Matrix_CCholesky: non-square matrix')
+    n = size(M, dim=1)
+    if (size(M, dim=2) /= n) call MpiStop('Matrix_CCholesky: non-square matrix')
 
 #ifdef MATRIX_SINGLE
     call cpotrf ('L', n, M, n, info)
@@ -1384,33 +1346,32 @@
     call zpotrf ('L', n, M, n, info)
 #endif
 
-    if (info/=0) call MpiStop('Matrix_CCholesky: not positive definite '//trim(IntToStr(info)))
+    if (info /= 0) call MpiStop('Matrix_CCholesky: not positive definite ' // trim(IntToStr(info)))
 
     end subroutine Matrix_CCholesky
 
-
-    subroutine Matrix_CholeskyRootInverse(M,transpose, error)
-    !M = L L^T and return L^{-1} in M  ( or [L^(-1}]^T )
-    real(dm), intent(inout):: M(:,:)
+    subroutine Matrix_CholeskyRootInverse(M, transpose, error)
+    ! M = L L^T and return L^{-1} in M  ( or [L^(-1}]^T )
+    real(dm), intent(inout) :: M(:, :)
     integer n, info
-    integer i,j
+    integer i, j
     logical, intent(in), optional :: transpose
     integer, intent(out), optional :: error
     logical trans
 
     call Matrix_Cholesky(M, info)
-    if (info==0) then
-        n=size(M,dim=1)
+    if (info == 0) then
+        n = size(M, dim=1)
 #ifdef MATRIX_SINGLE
-        call STRTRI( 'L', 'N', n, M, n, INFO )
+        call STRTRI('L', 'N', n, M, n, info)
 #else
-        call DTRTRI( 'L', 'N', n, M, n, INFO )
+        call DTRTRI('L', 'N', n, M, n, info)
 #endif
     end if
-    if (present(error)) error=info
-    if (info/=0) then
+    if (present(error)) error = info
+    if (info /= 0) then
         if (present(error)) return
-        call MpiStop('Matrix_CholeskyRootInverse: not positive definite '//trim(IntToStr(info)))
+        call MpiStop('Matrix_CholeskyRootInverse: not positive definite ' // trim(IntToStr(info)))
     end if
 
     if (present(transpose)) then
@@ -1420,39 +1381,40 @@
     end if
 
     if (trans) then
-        do i=1,n
-            do j=1,i-1
-                M(j,i) = M(i,j)
-                M(i,j) = 0
+        do i = 1, n
+            do j = 1, i - 1
+                M(j, i) = M(i, j)
+                M(i, j) = 0
             end do
         end do
     else
-        do i=1,n
-            do j=1,i-1
-                M(j,i) = 0
+        do i = 1, n
+            do j = 1, i - 1
+                M(j, i) = 0
             end do
         end do
     end if
+
     end subroutine Matrix_CholeskyRootInverse
 
-    subroutine Matrix_CCholeskyRootInverse(M,dagger)
-    !M = L L^\dag and return L^{-1} in M  ( or [L^(-1}]^\dag )
-    complex(dm), intent(inout):: M(:,:)
+    subroutine Matrix_CCholeskyRootInverse(M, dagger)
+    ! M = L L^\dag and return L^{-1} in M  ( or [L^(-1}]^\dag )
+    complex(dm), intent(inout) :: M(:, :)
     integer n, info
-    integer i,j
+    integer i, j
     logical, intent(in), optional :: dagger
     logical trans
 
     call Matrix_CCholesky(M)
-    n=size(M,dim=1)
+    n = size(M, dim=1)
 
 #ifdef MATRIX_SINGLE
-    call CTRTRI( 'L', 'N', n, M, n, INFO )
+    call CTRTRI('L', 'N', n, M, n, info)
 #else
-    call ZTRTRI( 'L', 'N', n, M, n, INFO )
+    call ZTRTRI('L', 'N', n, M, n, info)
 #endif
 
-    if (info/=0) call MpiStop('Matrix_CCholeskyRootInverse: not positive definite '//trim(IntToStr(info)))
+    if (info /= 0) call MpiStop('Matrix_CCholeskyRootInverse: not positive definite ' // trim(IntToStr(info)))
 
     if (present(dagger)) then
         trans = dagger
@@ -1461,36 +1423,36 @@
     end if
 
     if (trans) then
-        do i=1,n
-            do j=1,i-1
-                M(j,i) = conjg(M(i,j))
-                M(i,j) = 0
+        do i = 1, n
+            do j = 1, i - 1
+                M(j, i) = conjg(M(i, j))
+                M(i, j) = 0
             end do
         end do
     else
-        do i=1,n
-            do j=1,i-1
-                M(j,i) = 0
+        do i = 1, n
+            do j = 1, i - 1
+                M(j, i) = 0
             end do
         end do
     end if
+
     end subroutine Matrix_CCholeskyRootInverse
 
-
     subroutine Matrix_inverse_chol(M, err)
-    !Inverse of symmetric matrix
-    !This should not be used in real situations, but useful for quick testing
-    real(dm), intent(inout):: M(:,:)
-    integer i,j,n
+    ! Inverse of symmetric matrix
+    ! This should not be used in real situations, but useful for quick testing
+    real(dm), intent(inout) :: M(:, :)
+    integer i, j, n
     integer info
     integer, optional :: err
 
-    n=Size(M,DIM=1)
-    if (Size(M,DIM=2)/=n) call MpiStop('Matrix_Inverse: non-square matrix')
-    call Matrix_Start('Inverse')
+    n = size(M, dim=1)
+    if (size(M, dim=2) /= n) call MpiStop('Matrix_Inverse: non-square matrix')
+    call Matrix_start('Inverse')
     if (present(err)) then
-        call Matrix_Cholesky(M,err)
-        if (err/=0) return
+        call Matrix_Cholesky(M, err)
+        if (err /= 0) return
     else
         call Matrix_Cholesky(M)
     end if
@@ -1501,39 +1463,38 @@
 #endif
     if (present(err)) then
         err = info
-        if (err/=0) return
+        if (err /= 0) return
     else
-        if (info/=0) call MpiStop('Matrix_inverse: error '//trim(IntToStr(info)))
+        if (info /= 0) call MpiStop('Matrix_inverse: error ' // trim(IntToStr(info)))
     end if
-    do i=1,n
-        do j=1,i-1
-            M(j,i) = M(i,j)
+    do i = 1, n
+        do j = 1, i - 1
+            M(j, i) = M(i, j)
         end do
     end do
-    call Matrix_End('Inverse')
+    call Matrix_end('Inverse')
 
-    end   subroutine Matrix_inverse_chol
+    end subroutine Matrix_inverse_chol
 
     subroutine Matrix_Inverse(M)
-    !Inverse of symmetric positive definite matrix
-    real(dm), intent(inout):: M(:,:)
+    ! Inverse of symmetric positive definite matrix
+    real(dm), intent(inout) :: M(:, :)
     integer i, n
 
     !     real(dm) w(Size(M,DIM=1))
     !     real(dm), dimension(:,:), allocatable :: tmp, tmp2
     !     real(dm), dimension(:), allocatable :: norm
 
-
-    n = size(M,DIM=1)
-    do i=1, size(M,DIM=1)
-        if (abs(M(i,i)) < 1d-30) call MpiStop('Matrix_Inverse: very small diagonal'  )
+    n = size(M, dim=1)
+    do i = 1, size(M, dim=1)
+        if (abs(M(i, i)) < 1d-30) call MpiStop('Matrix_Inverse: very small diagonal'  )
     end do
 
-    call Matrix_Inverse_Chol(M)
+    call Matrix_inverse_chol(M)
     !
     !     allocate(tmp(Size(M,DIM=1),Size(M,DIM=1)))
     !
-    !     n=Size(M,DIM=1)
+    !     n = Size(M,DIM=1)
     !     if (n<=1) return
     !     if (Size(M,DIM=2)/=n) call MpiStop('Matrix_Inverse: non-square matrix')
     !     call Matrix_Start('Inverse')
@@ -1571,449 +1532,438 @@
     end subroutine Matrix_Inverse
 
     function Matrix_GaussianLogLike(Cov, d) result(LogLike)
-    !Returns -Log Likelihood for Gaussian: (d^T Cov^{-1} d + log|Cov|)/2
-    !** Cov is destroyed by the function** [replaced by choleksy lower triangular]
-    real(dm), intent(inout):: Cov(:,:)
-    real(dm), intent(in):: d(:)
+    ! Returns -Log Likelihood for Gaussian: (d^T Cov^{-1} d + log|Cov|)/2
+    ! ** Cov is destroyed by the function** [replaced by choleksy lower triangular]
+    real(dm), intent(inout) :: Cov(:, :)
+    real(dm), intent(in) :: d(:)
     real(dm), allocatable :: tmp(:)
     real(dm) :: LogLike
-    integer info,i,n
+    integer info, i, n
 
-    call Matrix_Start('GaussianLogLike')
-    n = size(COV,DIM=1)
-    if (Size(COV,DIM=2)/=n) call MpiStop('Matrix_GaussianLogLike: non-square matrix')
-    if (Size(d)/=n) call MpiStop('Matrix_GaussianLogLike: covariance and d different size')
+    call Matrix_start('GaussianLogLike')
+    n = size(Cov, dim=1)
+    if (size(Cov, dim=2) /= n) call MpiStop('Matrix_GaussianLogLike: non-square matrix')
+    if (size(d) /= n) call MpiStop('Matrix_GaussianLogLike: covariance and d different size')
 
     call Matrix_Cholesky(Cov)
     LogLike = 0
-    !Log Det term:
-    do i=1, n
-        LogLike = LogLike  + log(Cov(i,i))
+    ! Log Det term:
+    do i = 1, n
+        LogLike = LogLike + log(Cov(i, i))
     end do
 
-    !Solve for Cov^{-1}d [could use faster symmetric method]
+    ! Solve for Cov^{-1}d [could use faster symmetric method]
     allocate(tmp(n))
     tmp = d
 #ifdef MATRIX_SINGLE
-    call SPOTRS('L', N, 1, Cov, n, tmp, n, INFO )
+    call SPOTRS('L', n, 1, Cov, n, tmp, n, info)
 #else
-    call DPOTRS('L', N, 1, Cov, n, tmp, n, INFO )
+    call DPOTRS('L', n, 1, Cov, n, tmp, n, info)
 #endif
-    if (INFO/=0) call MpiStop('Matrix_GaussianLogLike: error in solving for cov^{-1}d')
+    if (info /= 0) call MpiStop('Matrix_GaussianLogLike: error in solving for cov^{-1}d')
 
-    !Add together
-    LogLike = LogLike + dot_product(tmp,d)/2._dm
+    ! Add together
+    LogLike = LogLike + dot_product(tmp, d)/2._dm
     deallocate(tmp)
 
-    call Matrix_End('GaussianLogLike')
+    call Matrix_end('GaussianLogLike')
 
     end function Matrix_GaussianLogLike
 
     function Matrix_GaussianLogLikeDouble(Cov, d) result(LogLike)
-    !Returns -Log Likelihood for Gaussian: (d^T Cov^{-1} d + log|Cov|)/2
-    !** Cov is destroyed by the function** [replaced by choleksy lower triangular]
-    double precision, intent(inout):: Cov(:,:)
-    double precision, intent(in):: d(:)
+    ! Returns -Log Likelihood for Gaussian: (d^T Cov^{-1} d + log|Cov|)/2
+    ! ** Cov is destroyed by the function** [replaced by choleksy lower triangular]
+    double precision, intent(inout) :: Cov(:, :)
+    double precision, intent(in) :: d(:)
     double precision, allocatable :: tmp(:)
     double precision :: LogLike
-    integer info,i,n
+    integer info, i, n
 
-    call Matrix_Start('GaussianLogLikeDouble')
-    n = size(COV,DIM=1)
-    if (Size(COV,DIM=2)/=n) call MpiStop('Matrix_GaussianLogLikeDouble: non-square matrix')
-    if (Size(d)/=n) call MpiStop('Matrix_GaussianLogLikeDouble: covariance and d different size')
+    call Matrix_start('GaussianLogLikeDouble')
+    n = size(Cov, dim=1)
+    if (size(Cov, dim=2) /= n) call MpiStop('Matrix_GaussianLogLikeDouble: non-square matrix')
+    if (size(d) /= n) call MpiStop('Matrix_GaussianLogLikeDouble: covariance and d different size')
 
     call dpotrf ('L', n, Cov, n, info)
-    if (info/=0) call MpiStop('Matrix_GaussianLogLikeDouble: not positive definite '//trim(IntToStr(info)))
+    if (info /= 0) call MpiStop('Matrix_GaussianLogLikeDouble: not positive definite ' // trim(IntToStr(info)))
 
     LogLike = 0
-    !Log Det term:
-    do i=1, n
-        LogLike = LogLike  + log(Cov(i,i))
+    ! Log Det term:
+    do i = 1, n
+        LogLike = LogLike + log(Cov(i, i))
     end do
 
-    !Solve for Cov^{-1}d [could use faster symmetric method]
+    ! Solve for Cov^{-1}d [could use faster symmetric method]
     allocate(tmp(n))
     tmp = d
-    call DPOTRS('L', N, 1, Cov, n, tmp, n, INFO )
-    if (INFO/=0) call MpiStop('Matrix_GaussianLogLikeDouble: error in solving for cov^{-1}d')
+    call DPOTRS('L', n, 1, Cov, n, tmp, n, info)
+    if (info /= 0) call MpiStop('Matrix_GaussianLogLikeDouble: error in solving for cov^{-1}d')
 
-    !Add together
-    LogLike = LogLike + dot_product(tmp,d)/2._dm
+    ! Add together
+    LogLike = LogLike + dot_product(tmp, d)/2._dm
     deallocate(tmp)
 
-    call Matrix_End('GaussianLogLikeDouble')
+    call Matrix_end('GaussianLogLikeDouble')
 
     end function Matrix_GaussianLogLikeDouble
 
     subroutine Matrix_InverseAsymm(M)
-    !This should not be used in real situations, but useful for quick testing
-    real(dm), intent(inout):: M(:,:)
-    real(dm) w(Size(M,DIM=1))
-    real(dm), dimension(:,:), allocatable :: tmp, VT
+    ! This should not be used in real situations, but useful for quick testing
+    real(dm), intent(inout) :: M(:, :)
+    real(dm) w(size(M, dim=1))
+    real(dm), dimension(:, :), allocatable :: tmp, VT
     integer i, n
 
-    n=Size(M,DIM=1)
-    if (n<=1) return
-    if (Size(M,DIM=2)/=n) call MpiStop('Matrix_InverseAsymm: non-square matrix')
+    n = size(M, dim=1)
+    if (n <= 1) return
+    if (size(M, dim=2) /= n) call MpiStop('Matrix_InverseAsymm: non-square matrix')
 
-    allocate(tmp(n,n),VT(n,n))
+    allocate(tmp(n, n), VT(n, n))
 
-    call Matrix_SVD(M,n,n,w,VT)
+    call Matrix_SVD(M, n, n, w, VT)
 
-    do i=1, n
-        tmp(i,:) = M(:,i)/w(i)
+    do i = 1, n
+        tmp(i, :) = M(:, i)/w(i)
     end do
 
-    call Matrix_Mult_TN(VT,tmp,M,1._dm,0._dm)
-    !  M = matmul(transpose(VT),tmp)   //Changed for HPCF prob Sept 07
+    call Matrix_Mult_TN(VT, tmp, M, 1._dm, 0._dm)
+    ! M = matmul(transpose(VT),tmp)   //Changed for HPCF prob Sept 07
 
-    deallocate(tmp,VT)
+    deallocate(tmp, VT)
 
     end subroutine Matrix_InverseAsymm
 
-    subroutine Matrix_SVD(Mat,m, n, D, VT)
-    !Do singular value decomposition of m x n matrix Mat
-    !Mat =  U D V^T
-    !returns U in Mat, vector D of diagonal elements of, orthogonal matrix VT= V^T
-    integer, intent(in) :: m,n
-    real(dm), intent(inout) :: Mat(m,n)
-    real(dm), intent(out) :: D(n), VT(n,n)
+    subroutine Matrix_SVD(Mat, m, n, D, VT)
+    ! Do singular value decomposition of m x n matrix Mat
+    ! Mat = U D V^T
+    ! returns U in Mat, vector D of diagonal elements of, orthogonal matrix VT= V^T
+    integer, intent(in) :: m, n
+    real(dm), intent(inout) :: Mat(m, n)
+    real(dm), intent(out) :: D(n), VT(n, n)
 
     integer WorkSize, ierr
-    real(dm), allocatable, dimension (:) :: rv1
+    real(dm), allocatable, dimension(:) :: rv1
 
-
-    WorkSize=3*n**2
+    WorkSize = 3*n**2
 
     allocate(rv1(WorkSize))
-    call Matrix_Start('SVD')
+    call Matrix_start('SVD')
 #ifdef MATRIX_SINGLE
-    call SGESVD('O','A',m,n, Mat, m , D,Mat,m,VT,n,rv1,WorkSize,ierr)
+    call SGESVD('O', 'A', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, ierr)
 #else
-    call DGESVD('O','A',m,n, Mat, m , D,Mat,m,VT,n,rv1,WorkSize,ierr)
+    call DGESVD('O', 'A', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, ierr)
 #endif
-    if (ierr/=0) call MpiStop('error in Matrix_SVD')
-    call Matrix_End('SVD')
+    if (ierr /= 0) call MpiStop('error in Matrix_SVD')
+    call Matrix_end('SVD')
 
     deallocate(rv1)
 
     end subroutine Matrix_SVD
 
-    subroutine Matrix_SVD_VT(Mat,m, n, D, U)
-    !Do singular value decomposition of m x n matrix Mat
-    !Mat =  U D V^dag
-    !returns V^dag in Mat, vector D of diagonal elements of, unitary matrix U
-    integer, intent(in) :: m,n
-    real(dm), intent(inout) :: Mat(m,n)
-    real(dm), intent(out),optional :: U(m,m)
+    subroutine Matrix_SVD_VT(Mat, m, n, D, U)
+    ! Do singular value decomposition of m x n matrix Mat
+    ! Mat = U D V^dag
+    ! returns V^dag in Mat, vector D of diagonal elements of, unitary matrix U
+    integer, intent(in) :: m, n
+    real(dm), intent(inout) :: Mat(m, n)
+    real(dm), intent(out), optional :: U(m, m)
     real(dm), intent(out) :: D(*)
 
     integer WorkSize, ierr
-    integer,allocatable, dimension (:) :: IWork
-    real(dm), allocatable, dimension (:) :: rv1
+    integer, allocatable, dimension(:) :: IWork
+    real(dm), allocatable, dimension(:) :: rv1
     real(dm) OptWk(1)
 
-    if (n<=m) call MpiStop('Matrix_SVD_VT assumed n>m. ')
+    if (n <= m) call MpiStop('Matrix_SVD_VT assumed n>m. ')
 
-    call Matrix_Start('SVD_VT')
+    call Matrix_start('SVD_VT')
 
-    if (present(U) .and. Matrix_method == Mat_DC) then
-        !Use divide and conquer
-        allocate(IWork(8*MIN(M,N)))
-        WorkSize= -1 !3*min(M,N)*min(M,N) +max(max(M,N),5*min(M,N)*min(M,N)+4*min(M,N))
+    if (present(U) .and. matrix_method == Mat_DC) then
+        ! Use divide and conquer
+        allocate(IWork(8*min(m, n)))
+        WorkSize = -1 ! 3*min(M,N)*min(M,N) +max(max(M,N),5*min(M,N)*min(M,N)+4*min(M,N))
 #ifdef MATRIX_SINGLE
-        call SGESDD('O',m,n, Mat, m ,D,U,m,Mat,n,OptWk,WorkSize,IWork,ierr)
+        call SGESDD('O', m, n, Mat, m, D, U, m, Mat, n, OptWk, WorkSize, IWork, ierr)
 #else
-        call DGESDD('O',m,n, Mat, m ,D,U,m,Mat,n,OptWk,WorkSize,IWork,ierr)
+        call DGESDD('O', m, n, Mat, m, D, U, m, Mat, n, OptWk, WorkSize, IWork, ierr)
 #endif
         WorkSize = nint(OptWk(1))
         allocate(rv1(WorkSize))
 #ifdef MATRIX_SINGLE
-        call SGESDD('O',m,n, Mat, m ,D,U,m,Mat,n,rv1,WorkSize,IWork,ierr)
+        call SGESDD('O', m, n, Mat, m, D, U, m, Mat, n, rv1, WorkSize, IWork, ierr)
 #else
-        call DGESDD('O',m,n, Mat, m ,D,U,m,Mat,n,rv1,WorkSize,IWork,ierr)
+        call DGESDD('O', m, n, Mat, m, D, U, m, Mat, n, rv1, WorkSize, IWork, ierr)
 #endif
-        deallocate(IWOrk)
+        deallocate(IWork)
     else
         call MpiStop('Matrix_SVD_VT Not no-U non-DC case')
     end if
 
-    if (ierr/=0) call MpiStop('error in Matrix_SVD_VT')
+    if (ierr /= 0) call MpiStop('error in Matrix_SVD_VT')
     deallocate(rv1)
 
-    call Matrix_End('SVD_VT')
+    call Matrix_end('SVD_VT')
 
     end subroutine Matrix_SVD_VT
 
-
-    subroutine Matrix_CSVD_VT(Mat,m, n, D, U)
-    !Do singular value decomposition of m x n matrix Mat
-    !Mat =  U D V^dag
-    !returns V^dag in Mat, vector D of diagonal elements of, unitary matrix U
-    integer, intent(in) :: m,n
-    complex(dm), intent(inout) :: Mat(m,n)
-    complex(dm), intent(out),optional :: U(m,m)
+    subroutine Matrix_CSVD_VT(Mat, m, n, D, U)
+    ! Do singular value decomposition of m x n matrix Mat
+    ! Mat = U D V^dag
+    ! returns V^dag in Mat, vector D of diagonal elements of, unitary matrix U
+    integer, intent(in) :: m, n
+    complex(dm), intent(inout) :: Mat(m, n)
+    complex(dm), intent(out), optional :: U(m, m)
     real(dm), intent(out) :: D(*)
 
     integer WorkSize, ierr
-    integer,allocatable, dimension (:) :: IWork
-    complex(dm), allocatable, dimension (:) :: rv1
-    real(dm), allocatable, dimension (:) :: rwork
+    integer, allocatable, dimension(:) :: IWork
+    complex(dm), allocatable, dimension(:) :: rv1
+    real(dm), allocatable, dimension(:) :: rwork
 
-    if (n<=m) call MpiStop('Matrix_CSVD_VT assumed n>m. If equal use SVD_U.')
+    if (n <= m) call MpiStop('Matrix_CSVD_VT assumed n>m. If equal use SVD_U.')
 
-    call Matrix_Start('CSVD_VT')
+    call Matrix_start('CSVD_VT')
 
-
-    if (present(U) .and. Matrix_method == Mat_DC) then
-        !Use divide and conquer
-        WorkSize= 2*min(M,N)*min(M,N)+2*min(M,N)+max(M,N) + 5*N !Add on 5N..
+    if (present(U) .and. matrix_method == Mat_DC) then
+        ! Use divide and conquer
+        WorkSize = 2*min(m, n)*min(m, n) + 2*min(m, n) + max(m, n) + 5*n ! Add on 5N..
         allocate(rv1(WorkSize))
-        allocate(rwork(5*min(M,N)*min(M,N) + 5*min(M,N) ))
-        allocate(IWork(8*MIN(M,N)))
+        allocate(rwork(5*min(m, n)*min(m, n) + 5*min(m, n)))
+        allocate(IWork(8*min(m, n)))
 #ifdef MATRIX_SINGLE
-        call CGESDD('O',m,n, Mat, m ,D,U,m,Mat,n,rv1,WorkSize,rwork,IWork,ierr)
+        call CGESDD('O', m, n, Mat, m, D, U, m, Mat, n, rv1, WorkSize, rwork, IWork, ierr)
 #else
-        call ZGESDD('O',m,n, Mat, m ,D,U,m,Mat,n,rv1,WorkSize,rwork,IWork,ierr)
+        call ZGESDD('O', m, n, Mat, m, D, U, m, Mat, n, rv1, WorkSize, rwork, IWork, ierr)
 #endif
-        deallocate(IWOrk)
+        deallocate(IWork)
     else
-        allocate(rwork((max(3*min(m,n),5*min(m,n)-4))))
-        WorkSize= 3*max(m,n)**2
-        allocate(rv1(WorkSize), STAT = ierr)
-        if (ierr /=0) then
-            WorkSize= MAX(3*MIN(M,N)+MAX(M,N),5*MIN(M,N))
+        allocate(rwork((max(3*min(m, n), 5*min(m, n) - 4))))
+        WorkSize = 3*max(m, n)**2
+        allocate(rv1(WorkSize), stat=ierr)
+        if (ierr /= 0) then
+            WorkSize = max(3*min(m, n) + max(m, n), 5*min(m, n))
             allocate(rv1(WorkSize))
         end if
 #ifdef MATRIX_SINGLE
         if (present(U)) then
-            call CGESVD('S','O',m,n, Mat, m , D,U,m,Mat,n,rv1,WorkSize,rwork,ierr)
+            call CGESVD('S', 'O', m, n, Mat, m, D, U, m, Mat, n, rv1, WorkSize, rwork, ierr)
         else
-            call CGESVD('N','O',m,n, Mat, m , D,Mat,m,Mat,n,rv1,WorkSize,rwork,ierr)
+            call CGESVD('N', 'O', m, n, Mat, m, D, Mat, m, Mat, n, rv1, WorkSize, rwork, ierr)
         end if
 #else
         if (present(U)) then
-            call ZGESVD('S','O',m,n, Mat, m , D,U,m,Mat,n,rv1,WorkSize,rwork,ierr)
+            call ZGESVD('S', 'O', m, n, Mat, m, D, U, m, Mat, n, rv1, WorkSize, rwork, ierr)
         else
-            call ZGESVD('N','O',m,n, Mat, m , D,Mat,m,Mat,n,rv1,WorkSize,rwork,ierr)
+            call ZGESVD('N', 'O', m, n, Mat, m, D, Mat, m, Mat, n, rv1, WorkSize, rwork, ierr)
         end if
 #endif
     end if
 
-    if (ierr/=0) call MpiStop('error in Matrix_SVD_VT')
+    if (ierr /= 0) call MpiStop('error in Matrix_SVD_VT')
     deallocate(rv1)
 
-    call Matrix_End('SVD_VT')
+    call Matrix_end('SVD_VT')
 
     end subroutine Matrix_CSVD_VT
 
-    subroutine Matrix_CSVD_U(Mat,m, n, D, VT)
-    !Do singular value decomposition of m x n matrix Mat
-    !Mat =  U D VT
-    !returns U in Mat, vector D of diagonal elements of, unitary matrix V
-    integer, intent(in) :: m,n
-    complex(dm), intent(inout) :: Mat(m,n)
-    complex(dm), intent(out),optional :: VT(n,n)
+    subroutine Matrix_CSVD_U(Mat, m, n, D, VT)
+    ! Do singular value decomposition of m x n matrix Mat
+    ! Mat = U D VT
+    ! returns U in Mat, vector D of diagonal elements of, unitary matrix V
+    integer, intent(in) :: m, n
+    complex(dm), intent(inout) :: Mat(m, n)
+    complex(dm), intent(out), optional :: VT(n, n)
     real(dm), intent(out) :: D(*)
     integer WorkSize, ierr
-    integer,allocatable, dimension (:) :: IWork
-    complex(dm), allocatable, dimension (:) :: rv1
-    real(dm), allocatable, dimension (:) :: rwork
+    integer, allocatable, dimension(:) :: IWork
+    complex(dm), allocatable, dimension(:) :: rv1
+    real(dm), allocatable, dimension(:) :: rwork
 
-    call Matrix_Start('CSVD_U')
+    call Matrix_start('CSVD_U')
 
-    if (m<n) call MpiStop('Matrix_CSVD_U assumed m>=n')
+    if (m < n) call MpiStop('Matrix_CSVD_U assumed m>=n')
 
-    if (present(VT) .and. Matrix_method == Mat_DC) then
-        WorkSize= 2*min(M,N)*min(M,N)+2*min(M,N)+max(M,N) + 5*N !Add on 5N..
+    if (present(VT) .and. matrix_method == Mat_DC) then
+        WorkSize = 2*min(m, n)*min(m, n) + 2*min(m, n) + max(m, n) + 5*n ! Add on 5N..
         allocate(rv1(WorkSize))
-        allocate(rwork(5*min(M,N)*min(M,N) + 5*min(M,N) ))
-        allocate(IWork(8*MIN(M,N)))
+        allocate(rwork(5*min(m, n)*min(m, n) + 5*min(m, n)))
+        allocate(IWork(8*min(m, n)))
 #ifdef MATRIX_SINGLE
-        call CGESDD('O',m,n, Mat, m ,D,Mat,m,VT,n,rv1,WorkSize,rwork,IWork,ierr)
+        call CGESDD('O', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, rwork, IWork, ierr)
 #else
-        call ZGESDD('O',m,n, Mat, m ,D,Mat,m,VT,n,rv1,WorkSize,rwork,IWork,ierr)
+        call ZGESDD('O', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, rwork, IWork, ierr)
 #endif
-        deallocate(IWOrk)
+        deallocate(IWork)
     else
-        allocate(rwork((max(3*min(m,n),5*min(m,n)-4))))
+        allocate(rwork((max(3*min(m, n), 5*min(m, n) - 4))))
 
-        WorkSize= 3*max(m,n)**2
-        allocate(rv1(WorkSize), STAT = ierr)
-        if (ierr /=0) then
-            WorkSize= MAX(3*MIN(M,N)+MAX(M,N),5*MIN(M,N))
+        WorkSize = 3*max(m, n)**2
+        allocate(rv1(WorkSize), stat=ierr)
+        if (ierr /= 0) then
+            WorkSize = max(3*min(m, n) + max(m, n), 5*min(m, n))
             allocate(rv1(WorkSize))
         end if
 #ifdef MATRIX_SINGLE
         if (present(VT)) then
-            call CGESVD('O','S',m,n, Mat, m , D,Mat,m,VT,n,rv1,WorkSize,rwork,ierr)
+            call CGESVD('O', 'S', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, rwork, ierr)
         else
-            call CGESVD('O','N',m,n, Mat, m , D,Mat,m,Mat,n,rv1,WorkSize,rwork,ierr)
+            call CGESVD('O', 'N', m, n, Mat, m, D, Mat, m, Mat, n, rv1, WorkSize, rwork, ierr)
         end if
 #else
         if (present(VT)) then
-            call ZGESVD('O','S',m,n, Mat, m , D,Mat,m,VT,n,rv1,WorkSize,rwork,ierr)
+            call ZGESVD('O', 'S', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, rwork, ierr)
         else
-            call ZGESVD('O','N',m,n, Mat, m , D,Mat,m,Mat,n,rv1,WorkSize,rwork,ierr)
+            call ZGESVD('O', 'N', m, n, Mat, m, D, Mat, m, Mat, n, rv1, WorkSize, rwork, ierr)
         end if
 #endif
     end if
-    if (ierr/=0) call MpiStop('error in Matrix_SVD_U')
-    call Matrix_End('CSVD_U')
+    if (ierr /= 0) call MpiStop('error in Matrix_SVD_U')
+    call Matrix_end('CSVD_U')
 
-    deallocate(rv1,rwork)
+    deallocate(rv1, rwork)
 
     end subroutine Matrix_CSVD_U
 
-
-    subroutine Matrix_CSVD_AllVT(Mat,m, n, D, VT)
-    !n>m
-    !Do singular value decomposition of m x n matrix Mat
-    !Mat =  U D V^dag
-    !returns all nxn V^dag in VT, vector D of diagonal elements of
-    integer, intent(in) :: m,n
-    complex(dm), intent(inout) :: Mat(m,n)
-    complex(dm), intent(out):: VT(n,n)
+    subroutine Matrix_CSVD_AllVT(Mat, m, n, D, VT)
+    ! n>m
+    ! Do singular value decomposition of m x n matrix Mat
+    ! Mat = U D V^dag
+    ! returns all nxn V^dag in VT, vector D of diagonal elements of
+    integer, intent(in) :: m, n
+    complex(dm), intent(inout) :: Mat(m, n)
+    complex(dm), intent(out) :: VT(n, n)
     real(dm), intent(out) :: D(m)
 
     integer WorkSize, ierr
-    complex(dm), allocatable, dimension (:) :: rv1
-    complex(dm), allocatable, dimension (:,:) :: U
+    complex(dm), allocatable, dimension(:) :: rv1
+    complex(dm), allocatable, dimension(:, :) :: U
     integer, allocatable, dimension(:) :: IWork
-    real(dm), allocatable, dimension (:) :: rwork
+    real(dm), allocatable, dimension(:) :: rwork
 
+    call Matrix_start('CSVD_AllVT')
 
-    call Matrix_Start('CSVD_AllVT')
-
-    if (Matrix_method == Mat_DC) then
-        !Divide and conquer doesn't seem to provide outputs we want here
-        WorkSize= 2*min(M,N)*min(M,N)+2*min(M,N)+max(M,N) + 5*N !Add on 5N..
+    if (matrix_method == Mat_DC) then
+        ! Divide and conquer doesn't seem to provide outputs we want here
+        WorkSize = 2*min(m, n)*min(m, n) + 2*min(m, n) + max(m, n) + 5*n ! Add on 5N..
         allocate(rv1(WorkSize))
-        allocate(rwork(5*min(M,N)*min(M,N) + 5*min(M,N) ))
-        allocate(IWork(8*MIN(M,N)))
-        allocate(U(m,m))
+        allocate(rwork(5*min(m, n)*min(m, n) + 5*min(m, n)))
+        allocate(IWork(8*min(m, n)))
+        allocate(U(m, m))
 #ifdef MATRIX_SINGLE
-        call CGESDD('A',m,n, Mat, m ,D,U,m,VT,n,rv1,WorkSize,rwork,IWork,ierr)
+        call CGESDD('A', m, n, Mat, m, D, U, m, VT, n, rv1, WorkSize, rwork, IWork, ierr)
 #else
-        call ZGESDD('A',m,n, Mat, m ,D,U,m,VT,n,rv1,WorkSize,rwork,IWork,ierr)
+        call ZGESDD('A', m, n, Mat, m, D, U, m, VT, n, rv1, WorkSize, rwork, IWork, ierr)
 #endif
         deallocate(U)
         deallocate(IWork)
     else
-        WorkSize=  2*m*n + 2*max(n,m)
-        allocate(rwork(5*max(m,n)))
-        allocate(rv1(WorkSize), STAT = ierr)
-        if (ierr /=0) then
-            WorkSize= MAX(3*MIN(M,N)+MAX(M,N),5*MIN(M,N))
+        WorkSize = 2*m*n + 2*max(n, m)
+        allocate(rwork(5*max(m, n)))
+        allocate(rv1(WorkSize), stat=ierr)
+        if (ierr /= 0) then
+            WorkSize = max(3*min(m, n) + max(m, n), 5*min(m, n))
             allocate(rv1(WorkSize))
         end if
 #ifdef MATRIX_SINGLE
-        call CGESVD('N','A',m,n, Mat, m , D,Mat,m,VT,n,rv1,WorkSize,rwork,ierr)
+        call CGESVD('N', 'A', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, rwork, ierr)
 #else
-        call ZGESVD('N','A',m,n, Mat, m , D,Mat,m,VT,n,rv1,WorkSize,rwork,ierr)
+        call ZGESVD('N', 'A', m, n, Mat, m, D, Mat, m, VT, n, rv1, WorkSize, rwork, ierr)
 #endif
     end if
 
-    if (ierr/=0) call MpiStop('error in Matrix_SVD_AllVT')
-    deallocate(rv1,rwork)
+    if (ierr /= 0) call MpiStop('error in Matrix_SVD_AllVT')
+    deallocate(rv1, rwork)
 
-    call Matrix_End('CSVD_AllVT')
+    call Matrix_end('CSVD_AllVT')
 
+    end subroutine Matrix_CSVD_AllVT
 
-    end subroutine Matrix_CSVD_allVT
-
-
-    subroutine Matrix_DiagPreMul(D,M)
+    subroutine Matrix_DiagPreMul(D, M)
     ! M -> matmul(diag(D),M)
-    real(dm), intent(inout) :: M(:,:)
+    real(dm), intent(inout) :: M(:, :)
     real(dm), intent(in) :: D(:)
     integer i
 
-    if (Size(D) /= SiZE(M,DIM=1)) call MpiStop('Matrix_DiagPreMul: Wrong size')
+    if (size(D) /= size(M, dim=1)) call MpiStop('Matrix_DiagPreMul: Wrong size')
     do i = 1, size(D)
-        M(i,:) = M(i,:)*D(i)
+        M(i, :) = M(i, :)*D(i)
     end do
 
     end subroutine Matrix_DiagPreMul
 
-
-    subroutine Matrix_SolveSymm(M,a,soln)
+    subroutine Matrix_SolveSymm(M, a, soln)
     real(dm), intent(out) :: soln(:)
-    real(dm), intent(in):: M(:,:),a(:)
-    integer IPIV(size(a)),info
-    real(dm), dimension(:,:), allocatable :: tmp
+    real(dm), intent(in) :: M(:, :), a(:)
+    integer IPIV(size(a)), info
+    real(dm), dimension(:, :), allocatable :: tmp
     real(dm), dimension(:), allocatable :: work
     integer n, WorkSize
 
-    n=Size(M,DIM=1)
-    if (n<=1) return
-    if (Size(M,DIM=2)/=n) call MpiStop('Matrix_SolveSq: non-square matrix')
-    call Matrix_Start('SolveSymm')
-
+    n = size(M, dim=1)
+    if (n <= 1) return
+    if (size(M, dim=2) /= n) call MpiStop('Matrix_SolveSq: non-square matrix')
+    call Matrix_start('SolveSymm')
 
     WorkSize = n**2
     allocate(work(WorkSize))
-    allocate(tmp(n,n))
+    allocate(tmp(n, n))
     tmp = M
 #ifdef MATRIX_SINGLE
-    call SSYTRF('U',n,tmp,n,IPIV, work,WorkSize,info)
+    call SSYTRF('U', n, tmp, n, IPIV, work, WorkSize, info)
 #else
-    call DSYTRF('U',n,tmp,n,IPIV, work,WorkSize,info)
+    call DSYTRF('U', n, tmp, n, IPIV, work, WorkSize, info)
 #endif
     deallocate(work)
-    if (info/=0) call MpiStop('error in SolveSymm')
+    if (info /= 0) call MpiStop('error in SolveSymm')
     soln(1:n) = a(1:n)
 #ifdef MATRIX_SINGLE
-    call SSYTRS('U',n,1,tmp,n,IPIV,soln,n,info)
+    call SSYTRS('U', n, 1, tmp, n, IPIV, soln, n, info)
 #else
-    call DSYTRS('U',n,1,tmp,n,IPIV,soln,n,info)
+    call DSYTRS('U', n, 1, tmp, n, IPIV, soln, n, info)
 #endif
-    if (info/=0) call MpiStop('error (2) in SolveSymm')
+    if (info /= 0) call MpiStop('error (2) in SolveSymm')
     deallocate(tmp)
 
-    call Matrix_End('SolveSymm')
-
+    call Matrix_end('SolveSymm')
 
     end subroutine Matrix_SolveSymm
 
-
-    subroutine Matrix_SolveASymm(M,a,soln)
+    subroutine Matrix_SolveASymm(M, a, soln)
     real(dm), intent(out) :: soln(:)
-    real(dm), intent(in):: M(:,:),a(:)
-    integer IPIV(size(a)),info
-    real(dm), dimension(:,:), allocatable :: tmp
+    real(dm), intent(in) :: M(:, :), a(:)
+    integer IPIV(size(a)), info
+    real(dm), dimension(:, :), allocatable :: tmp
     integer n
 
-    n=Size(M,DIM=1)
-    if (n<=1) return
-    if (Size(M,DIM=2)/=n) call MpiStop('Matrix_SolveSq: non-square matrix')
+    n = size(M, dim=1)
+    if (n <= 1) return
+    if (size(M, dim=2) /= n) call MpiStop('Matrix_SolveSq: non-square matrix')
 
-    call Matrix_Start('SolveASymm')
+    call Matrix_start('SolveASymm')
 
-    allocate(tmp(n,n))
+    allocate(tmp(n, n))
     tmp = M
 #ifdef MATRIX_SINGLE
-    call SGETRF(n,n,tmp,n,IPIV, info)
+    call SGETRF(n, n, tmp, n, IPIV, info)
 #else
-    call DGETRF(n,n,tmp,n,IPIV, info)
+    call DGETRF(n, n, tmp, n, IPIV, info)
 #endif
-    if (info/=0) call MpiStop('error in SolveASymm')
+    if (info /= 0) call MpiStop('error in SolveASymm')
     soln(1:n) = a(1:n)
 #ifdef MATRIX_SINGLE
-    call SGETRS('N',n,1,tmp,n,IPIV,Soln,n,info)
+    call SGETRS('N', n, 1, tmp, n, IPIV, soln, n, info)
 #else
-    call DGETRS('N',n,1,tmp,n,IPIV,Soln,n,info)
+    call DGETRS('N', n, 1, tmp, n, IPIV, soln, n, info)
 #endif
-    if (info/=0) call MpiStop('error (2) in SolveASymm')
+    if (info /= 0) call MpiStop('error (2) in SolveASymm')
     deallocate(tmp)
 
-    call Matrix_End('SolveASymm')
+    call Matrix_end('SolveASymm')
 
     end subroutine Matrix_SolveASymm
 
-    function Matrix_vecdot(vec1,vec2)
-    real(dm) vec1(:),vec2(:)
+    function Matrix_vecdot(vec1, vec2)
+    real(dm) vec1(:), vec2(:)
     real(dm) Matrix_vecdot
     integer n
 #ifdef MATRIX_SINGLE
@@ -2023,45 +1973,46 @@
     real(dm) ddot
     external ddot
 #endif
-    n=size(vec1)
-    if (n/=size(vec2)) call MpiStop('Matrix_vecdot: size mismatch')
+    n = size(vec1)
+    if (n /= size(vec2)) call MpiStop('Matrix_vecdot: size mismatch')
 #ifdef MATRIX_SINGLE
     Matrix_vecdot = sdot(n, vec1, 1, vec2, 1)
 #else
     Matrix_vecdot = ddot(n, vec1, 1, vec2, 1)
 #endif
+
     end function Matrix_vecdot
 
-    function Matrix_QuadForm(Mat,vec)
-    !Get vec^T*Mat*vec where Mat is symmetric
+    function Matrix_QuadForm(Mat, vec)
+    ! Get vec^T*Mat*vec where Mat is symmetric
     real(dm) Matrix_QuadForm
     real(dm) vec(:)
-    real(dm) Mat(:,:)
+    real(dm) Mat(:, :)
     real(dm), dimension(:), allocatable :: out
     integer n
 
-    n=size(vec)
+    n = size(vec)
     allocate(out(n))
-    call Matrix_MulVecSymm(Mat,vec,out)
+    call Matrix_MulVecSymm(Mat, vec, out)
     Matrix_QuadForm = Matrix_vecdot(vec, out)
     deallocate(out)
 
     end function Matrix_QuadForm
 
-    subroutine Matrix_MulVec(Mat,vec,Out,a,b)
+    subroutine Matrix_MulVec(Mat, vec, Out, a, b)
     ! Out = a*Mat*vec + b*out
-    real(dm), intent(in) :: Mat(:,:)
+    real(dm), intent(in) :: Mat(:, :)
     real(dm) vec(:)
     real(dm) Out(:)
-    real(dm), intent(in), optional :: a,b
-    real(dm)  mult, beta
-    integer m,n
+    real(dm), intent(in), optional :: a, b
+    real(dm) mult, beta
+    integer m, n
 
-    call Matrix_Start('MulVec')
+    call Matrix_start('MulVec')
 
-    m = Size(Mat,DIM=1)
-    n = Size(Vec)
-    if (Size(Mat,DIM=2) /= n) call MpiStop('Matrix_MulVec: size mismatch')
+    m = size(Mat, dim=1)
+    n = size(vec)
+    if (size(Mat, dim=2) /= n) call MpiStop('Matrix_MulVec: size mismatch')
     if (present(a)) then
         mult = a
     else
@@ -2075,36 +2026,36 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            out = a*MatMul(Mat,Vec) + beta*Out
+            Out = a*MatMul(Mat, vec) + beta*Out
         else
-            out = MatMul(Mat,Vec)
+            Out = MatMul(Mat, vec)
             if (mult /= ROne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call SGEMV('N',m,n,mult,Mat,m,vec, 1,beta, Out,1)
+        call SGEMV('N', m, n, mult, Mat, m, vec, 1, beta, Out, 1)
 #else
-        call DGEMV('N',m,n,mult,Mat,m,vec, 1,beta, Out,1)
+        call DGEMV('N', m, n, mult, Mat, m, vec, 1, beta, Out, 1)
 #endif
     end if
-    call Matrix_End('MulVec')
+    call Matrix_end('MulVec')
 
     end subroutine Matrix_MulVec
 
-    subroutine Matrix_MulVecSingle(Mat,vec,Out,a,b)
+    subroutine Matrix_MulVecSingle(Mat, vec, Out, a, b)
     ! Out = a*Mat*vec + b*out
-    real, intent(in) :: Mat(:,:)
+    real, intent(in) :: Mat(:, :)
     real vec(:)
     real Out(:)
-    real, intent(in), optional :: a,b
-    real  mult, beta
-    integer m,n
+    real, intent(in), optional :: a, b
+    real mult, beta
+    integer m, n
 
-    call Matrix_Start('MulVecSingle')
+    call Matrix_start('MulVecSingle')
 
-    m = Size(Mat,DIM=1)
-    n = Size(Vec)
-    if (Size(Mat,DIM=2) /= n) call MpiStop('Matrix_MulVecSingle: size mismatch')
+    m = size(Mat, dim=1)
+    n = size(vec)
+    if (size(Mat, dim=2) /= n) call MpiStop('Matrix_MulVecSingle: size mismatch')
     if (present(a)) then
         mult = a
     else
@@ -2118,34 +2069,31 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= SZero) then
-            out = a*MatMul(Mat,Vec) + beta*Out
+            Out = a*MatMul(Mat, vec) + beta*Out
         else
-            out = MatMul(Mat,Vec)
+            Out = MatMul(Mat, vec)
             if (mult /= SOne) Out = Out*mult
         end if
     else
-        call SGEMV('N',m,n,mult,Mat,m,vec, 1,beta, Out,1)
+        call SGEMV('N', m, n, mult, Mat, m, vec, 1, beta, Out, 1)
     end if
-    call Matrix_End('MulVecSingle')
+    call Matrix_end('MulVecSingle')
 
     end subroutine Matrix_MulVecSingle
 
-
-
-
-    subroutine Matrix_MulVecSymm(Mat,vec,Out,a,b)
+    subroutine Matrix_MulVecSymm(Mat, vec, Out, a, b)
     ! Out = a*Mat*vec + b*out
-    real(dm), intent(in) :: Mat(:,:)
+    real(dm), intent(in) :: Mat(:, :)
     real(dm) vec(:)
     real(dm) Out(:)
-    real(dm), intent(in), optional :: a,b
-    real(dm)  mult, beta
-    integer m,n
+    real(dm), intent(in), optional :: a, b
+    real(dm) mult, beta
+    integer m, n
 
-    call Matrix_Start('MulVecSymm')
+    call Matrix_start('MulVecSymm')
 
-    m = Size(Mat,DIM=1)
-    n = Size(Vec)
+    m = size(Mat, dim=1)
+    n = size(vec)
     if (m /= n) call MpiStop('Matrix_MulVecSymm: size mismatch')
     if (present(a)) then
         mult = a
@@ -2160,35 +2108,35 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            out = a*MatMul(Mat,Vec) + beta*Out
+            Out = a*MatMul(Mat, vec) + beta*Out
         else
-            out = MatMul(Mat,Vec)
+            Out = MatMul(Mat, vec)
             if (mult /= ROne) Out = Out*mult
         end if
     else
 #ifdef MATRIX_SINGLE
-        call SSYMV('U',m,mult,Mat,m,vec, 1,beta, Out,1)
+        call SSYMV('U', m, mult, Mat, m, vec, 1, beta, Out, 1)
 #else
-        call DSYMV('U',m,mult,Mat,m,vec, 1,beta, Out,1)
+        call DSYMV('U', m, mult, Mat, m, vec, 1, beta, Out, 1)
 #endif
     end if
-    call Matrix_End('MulVecSymm')
+    call Matrix_end('MulVecSymm')
 
     end subroutine Matrix_MulVecSymm
 
-    subroutine Matrix_MulVecSymmSingle(Mat,vec,Out,a,b)
+    subroutine Matrix_MulVecSymmSingle(Mat, vec, Out, a, b)
     ! Out = a*Mat*vec + b*out
-    real, intent(in) :: Mat(:,:)
+    real, intent(in) :: Mat(:, :)
     real vec(:)
     real Out(:)
-    real, intent(in), optional :: a,b
-    real  mult, beta
-    integer m,n
+    real, intent(in), optional :: a, b
+    real mult, beta
+    integer m, n
 
-    call Matrix_Start('MulVecSymm')
+    call Matrix_start('MulVecSymm')
 
-    m = Size(Mat,DIM=1)
-    n = Size(Vec)
+    m = size(Mat, dim=1)
+    n = size(vec)
     if (m /= n) call MpiStop('Matrix_MulVecSymm: size mismatch')
     if (present(a)) then
         mult = a
@@ -2203,53 +2151,52 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            out = a*MatMul(Mat,Vec) + beta*Out
+            Out = a*MatMul(Mat, vec) + beta*Out
         else
-            out = MatMul(Mat,Vec)
+            Out = MatMul(Mat, vec)
             if (mult /= ROne) Out = Out*mult
         end if
     else
-        call SSYMV('U',m,mult,Mat,m,vec, 1,beta, Out,1)
+        call SSYMV('U', m, mult, Mat, m, vec, 1, beta, Out, 1)
     end if
-    call Matrix_End('MulVecSymmSingle')
+    call Matrix_end('MulVecSymmSingle')
 
     end subroutine Matrix_MulVecSymmSingle
 
-    function Matrix_vecdotSingle(vec1,vec2)
-    real vec1(:),vec2(:)
+    function Matrix_vecdotSingle(vec1, vec2)
+    real vec1(:), vec2(:)
     real Matrix_vecdotSingle
     integer n
     real sdot
     external sdot
 
-    n=size(vec1)
-    if (n/=size(vec2)) call MpiStop('Matrix_vecdotSingle: size mismatch')
+    n = size(vec1)
+    if (n /= size(vec2)) call MpiStop('Matrix_vecdotSingle: size mismatch')
     Matrix_vecdotSingle = sdot(n, vec1, 1, vec2, 1)
 
     end function Matrix_vecdotSingle
 
-
-    subroutine Matrix_InverseArrayMPI(Arr,nmat)
-    !Invert array of matrices by sending each to separate CPU
+    subroutine Matrix_InverseArrayMPI(Arr, nmat)
+    ! Invert array of matrices by sending each to separate CPU
     integer, intent(in) :: nmat
 #ifdef __GFORTRAN__
-    Type(TMatrixType), target :: Arr(:)
+    type(TMatrixType), target :: Arr(:)
 #else
-    Type(TMatrixType), target :: Arr(*)
+    type(TMatrixType), target :: Arr(*)
 #endif
-    Type(TMatrixType), pointer :: AM
+    type(TMatrixType), pointer :: AM
     integer n
-    integer i,MpiID, MpiSize
+    integer i, MpiID, MpiSize
     integer sz
 #ifdef MPI
     integer j, ierr, sid
-    Type(TMatrixType), target :: tmp
+    type(TMatrixType), target :: tmp
 #endif
 
     call MpiStat(MpiID, MpiSize)
-    if (MpiId==0) then
-        n=nmat
-        sz = Size(Arr(1)%M,DIM=1)
+    if (MpiID == 0) then
+        n = nmat
+        sz = size(Arr(1)%M, dim=1)
     end if
     !    if (MpiID==0) then
     !     do i=1,nmat
@@ -2259,61 +2206,59 @@
     !    end if
     !    return
 #ifdef MPI
-    if (MpiID==0) print *, 'MatrixInverseArray: starting'
-    call MPI_BCAST(n,1,MPI_INTEGER, 0, MPI_COMM_WORLD, ierr)
-    call MPI_BCAST(sz,1,MPI_INTEGER, 0, MPI_COMM_WORLD, ierr)
-    if (MpiID/=0) then
-        allocate(tmp%M(sz,sz))
+    if (MpiID == 0) print *, 'MatrixInverseArray: starting'
+    call MPI_BCAST(n, 1, MPI_INTEGER, 0, MPI_COMM_WORLD, ierr)
+    call MPI_BCAST(sz, 1, MPI_INTEGER, 0, MPI_COMM_WORLD, ierr)
+    if (MpiID /= 0) then
+        allocate(tmp%M(sz, sz))
         AM => tmp
     end if
 #endif
 
-    do i= 1,n
-        if (MpiID==0) AM => Arr(i)
+    do i = 1, n
+        if (MpiID == 0) AM => Arr(i)
 #ifdef MPI
-        if (mod(i,MpiSize)/=MpiID) then
-            !Do nothing
-            if (MpiId==0) then
-                j=mod(i,MpiSize)
-                call MPI_SEND(AM%M,size(AM%M),MPI_DOUBLE_PRECISION, j, 1, MPI_COMM_WORLD, ierr)
+        if (mod(i, MpiSize) /= MpiID) then
+            ! Do nothing
+            if (MpiID == 0) then
+                j = mod(i, MpiSize)
+                call MPI_SEND(AM%M, size(AM%M), MPI_DOUBLE_PRECISION, j, 1, MPI_COMM_WORLD, ierr)
             end if
         else
-            if (MpiId/=0) then
-                !Get from main thread
-                call MPI_RECV(AM%M,size(AM%M),MPI_DOUBLE_PRECISION, 0, 1, MPI_COMM_WORLD,MPI_STATUS_IGNORE, ierr)
+            if (MpiID /= 0) then
+                ! Get from main thread
+                call MPI_RECV(AM%M, size(AM%M), MPI_DOUBLE_PRECISION, 0, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE, ierr)
             end if
 #endif
             call Matrix_Inverse(AM%M)
 
 #ifdef MPI
-            if (MpiID==0) then
-                do j = max(1,i-MpiSize+1),i-1
-                    sid = mod(j,MpiSize)
-                    call MPI_RECV(Arr(j)%M,size(Arr(j)%M),MPI_DOUBLE_PRECISION, sid, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE, ierr)
+            if (MpiID == 0) then
+                do j = max(1, i - MpiSize + 1), i - 1
+                    sid = mod(j, MpiSize)
+                    call MPI_RECV(Arr(j)%M, size(Arr(j)%M), MPI_DOUBLE_PRECISION, sid, 1, MPI_COMM_WORLD, &
+                        MPI_STATUS_IGNORE, ierr)
                 end do
             else
-                call MPI_SEND(AM%M,size(AM%M),MPI_DOUBLE_PRECISION, 0, 1, MPI_COMM_WORLD, ierr)
+                call MPI_SEND(AM%M, size(AM%M), MPI_DOUBLE_PRECISION, 0, 1, MPI_COMM_WORLD, ierr)
             end if
         end if
 #endif
     end do
 
-
 #ifdef MPI
-    if (MpiID==0) then
-        do j=n - mod(n,MpiSize) +1 ,n
-            sid= mod(j,MpiSize)
-            call MPI_RECV(ARr(j)%M,Size(ARr(j)%M),MPI_DOUBLE_PRECISION, sid, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE, ierr)
+    if (MpiID == 0) then
+        do j = n - mod(n, MpiSize) + 1, n
+            sid = mod(j, MpiSize)
+            call MPI_RECV(Arr(j)%M, size(Arr(j)%M), MPI_DOUBLE_PRECISION, sid, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE, &
+                ierr)
         end do
     else
         deallocate(tmp%M)
     end if
 #endif
-    if (MpiID==0) print *, 'MatrixInverseArray: Done'
-
+    if (MpiID == 0) print *, 'MatrixInverseArray: Done'
 
     end subroutine Matrix_InverseArrayMPI
-
-
 
     end module MatrixUtils

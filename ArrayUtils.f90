@@ -3,9 +3,9 @@
     use MpiUtils
     implicit none
 
-    INTERFACE Reallocate
-    module procedure Realloc_R, Realloc_D, Realloc_I
-    END INTERFACE Reallocate
+    interface Reallocate
+    module procedure realloc_R, realloc_D, realloc_I
+    end interface Reallocate
 
     contains
 
@@ -20,8 +20,8 @@
         allocate(arr(new_size))
         return
     end if
-    if (LBOUND(arr,1)/=1) call MpiStop('Realloc only works on arrays starting at 1')
-    if (new_size/=size(arr)) then
+    if (lbound(arr, 1) /= 1) call MpiStop('Realloc only works on arrays starting at 1')
+    if (new_size /= size(arr)) then
         allocate(tmp(new_size))
         if (DefaultTrue(keep)) then
             sz = min(new_size, size(arr))
@@ -43,8 +43,8 @@
         allocate(arr(new_size))
         return
     end if
-    if (LBOUND(arr,1)/=1) call MpiStop('Realloc only works on arrays starting at 1')
-    if (new_size/=size(arr)) then
+    if (lbound(arr, 1) /= 1) call MpiStop('Realloc only works on arrays starting at 1')
+    if (new_size /= size(arr)) then
         allocate(tmp(new_size))
         if (DefaultTrue(keep)) then
             sz = min(new_size, size(arr))
@@ -66,8 +66,8 @@
         allocate(arr(new_size))
         return
     end if
-    if (LBOUND(arr,1)/=1) call MpiStop('Realloc only works on arrays starting at 1')
-    if (new_size/=size(arr)) then
+    if (lbound(arr, 1) /= 1) call MpiStop('Realloc only works on arrays starting at 1')
+    if (new_size /= size(arr)) then
         allocate(tmp(new_size))
         if (DefaultTrue(keep)) then
             sz = min(new_size, size(arr))
@@ -78,13 +78,13 @@
 
     end subroutine realloc_I
 
-    pure function IndexOf(aval,arr, n)
+    pure function IndexOf(aval, arr, n)
     integer, intent(in) :: n, arr(n), aval
     integer IndexOf, i
 
-    do i=1,n
-        if (arr(i)==aval) then
-            IndexOf= i
+    do i = 1, n
+        if (arr(i) == aval) then
+            IndexOf = i
             return
         end if
     end do
@@ -101,7 +101,6 @@
     MaxIndex = locs(1)
 
     end function MaxIndex
-
 
     pure function MinIndex(arr, n)
     integer, intent(in) :: n

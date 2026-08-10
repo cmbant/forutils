@@ -1,7 +1,7 @@
-    !A collection of ranges, consisting of sections of minimum step size
-    !Useful for getting piecewise uniform point samplings for numerical integration
-    !(with possible mix of log and linear spacing)
-    !Antony Lewis, http://cosmologist.info/
+    ! A collection of ranges, consisting of sections of minimum step size
+    ! Useful for getting piecewise uniform point samplings for numerical integration
+    ! (with possible mix of log and linear spacing)
+    ! Antony Lewis, http://cosmologist.info/
 
     module RangeUtils
     use MiscUtils
@@ -16,7 +16,7 @@
         logical :: IsLog
         double precision :: Low, High
         double precision :: delta
-        double precision :: delta_max, delta_min !for log spacing, the non-log max and min step size
+        double precision :: delta_max, delta_min ! for log spacing, the non-log max and min step size
     contains
 
     end type TRange
@@ -28,9 +28,9 @@
         type(TRange), allocatable :: R(:)
         logical :: has_dpoints = .false.
         double precision, dimension(:), allocatable :: points, dpoints
-        !dpoints is (points(i+1)-points(i-1))/2
+        ! dpoints is (points(i+1)-points(i-1))/2
         double precision :: RangeTol = 0.1d0
-        !fraction of bin width we are prepared for merged bin widths to increase by
+        ! fraction of bin width we are prepared for merged bin widths to increase by
         logical, private :: changed = .true.
     contains
     procedure :: Init => TRanges_Free
@@ -62,22 +62,22 @@
     this%npoints = 0
     this%has_dpoints = .false.
     this%changed = .true.
-    end subroutine TRanges_Free
 
+    end subroutine TRanges_Free
 
     function TRanges_IndexOf(this, tau) result(pointstep)
     class(TRanges), intent(in) :: this
     double precision, intent(in) :: tau
     integer :: pointstep, i
 
-    pointstep=0
-    do i=1, this%count
+    pointstep = 0
+    do i = 1, this%count
         associate(AReg => this%R(i))
             if (tau < AReg%High .and. tau >= AReg%Low) then
                 if (AReg%IsLog) then
-                    pointstep = AReg%start_index + int(log(tau / AReg%Low) / AReg%delta)
+                    pointstep = AReg%start_index + int(log(tau/AReg%Low)/AReg%delta)
                 else
-                    pointstep = AReg%start_index + int((tau - AReg%Low) / AReg%delta)
+                    pointstep = AReg%start_index + int((tau - AReg%Low)/AReg%delta)
                 end if
                 return
             end if
@@ -90,6 +90,7 @@
         print *, "tau=", tau, ",this%Highest=", this%Highest
         call MpiStop('TRanges_IndexOf: value out of range')
     end if
+
     end function TRanges_IndexOf
 
     function TRanges_Array(this)
@@ -118,17 +119,17 @@
     subroutine TRanges_GetArray(this, want_dpoints)
     class(TRanges), intent(inout) :: this
     logical, intent(in), optional :: want_dpoints
-    integer :: i,j,ix
+    integer :: i, j, ix
 
     this%has_dpoints = DefaultTrue(want_dpoints)
 
     call reallocate(this%points, this%npoints)
 
-    ix=0
-    do i=1, this%count
-        associate (AReg => this%R(i))
-            do j = 0, AReg%steps-1
-                ix=ix+1
+    ix = 0
+    do i = 1, this%count
+        associate(AReg => this%R(i))
+            do j = 0, AReg%steps - 1
+                ix = ix + 1
                 if (AReg%IsLog) then
                     this%points(ix) = AReg%Low*exp(j*AReg%delta)
                 else
@@ -137,13 +138,13 @@
             end do
         end associate
     end do
-    ix =ix+1
+    ix = ix + 1
     this%points(ix) = this%Highest
     if (ix /= this%npoints) call MpiStop('TRanges_GetArray: ERROR')
-    this%changed= .false.
+    this%changed = .false.
     if (this%has_dpoints) call this%Getdpoints()
-    end subroutine TRanges_GetArray
 
+    end subroutine TRanges_GetArray
 
     subroutine TRanges_Getdpoints(this, half_ends)
     class(TRanges), intent(inout) :: this
@@ -154,18 +155,18 @@
     halfs = DefaultTrue(half_ends)
 
     call reallocate(this%dpoints, this%npoints)
-    do i=2, this%npoints-1
-        this%dpoints(i) = (this%points(i+1) - this%points(i-1))/2
+    do i = 2, this%npoints - 1
+        this%dpoints(i) = (this%points(i + 1) - this%points(i - 1))/2
     end do
     if (halfs) then
         this%dpoints(1) = (this%points(2) - this%points(1))/2
-        this%dpoints(this%npoints) = (this%points(this%npoints) - this%points(this%npoints-1))/2
+        this%dpoints(this%npoints) = (this%points(this%npoints) - this%points(this%npoints - 1))/2
     else
         this%dpoints(1) = (this%points(2) - this%points(1))
-        this%dpoints(this%npoints) = (this%points(this%npoints) - this%points(this%npoints-1))
+        this%dpoints(this%npoints) = (this%points(this%npoints) - this%points(this%npoints - 1))
     end if
-    end subroutine TRanges_Getdpoints
 
+    end subroutine TRanges_Getdpoints
 
     subroutine TRanges_Add_delta(this, t_start, t_end, t_approx_delta, IsLog)
     class(TRanges), intent(inout) :: this
@@ -178,16 +179,16 @@
 
     if (t_end <= t_start) &
         call MpiStop('TRanges_Add_delta: end must be larger than start')
-    if (t_approx_delta <=0) call MpiStop('TRanges_Add_delta: delta must be > 0')
+    if (t_approx_delta <= 0) call MpiStop('TRanges_Add_delta: delta must be > 0')
 
     if (WantLog) then
-        n  = max(1,int(log(t_end/t_start)/t_approx_delta + 1.d0 - this%RangeTol))
+        n = max(1, int(log(t_end/t_start)/t_approx_delta + 1.d0 - this%RangeTol))
     else
-        n  = max(1,int((t_end-t_start)/t_approx_delta + 1.d0 - this%RangeTol))
+        n = max(1, int((t_end - t_start)/t_approx_delta + 1.d0 - this%RangeTol))
     end if
     call this%Add(t_start, t_end, n, WantLog)
-    end subroutine TRanges_Add_delta
 
+    end subroutine TRanges_Add_delta
 
     subroutine TRanges_Add(this, t_start, t_end, nstep, IsLog)
     class(TRanges), intent(inout) :: this
@@ -196,7 +197,7 @@
     integer, intent(in) :: nstep
     type(TRange), allocatable, target :: NewRanges(:)
     double precision, allocatable :: EndPoints(:), RequestDelta(:)
-    integer :: ixin, nreg, ix, i,j, nsteps
+    integer :: ixin, nreg, ix, i, j, nsteps
     double precision :: min_request, max_request, min_log_step, max_log_step
     double precision :: delta, diff, max_delta, splitpt
     logical :: WantLog
@@ -205,41 +206,41 @@
     WantLog = DefaultFalse(IsLog)
 
     if (WantLog) then
-        delta = log(t_end / t_start) / nstep
+        delta = log(t_end/t_start)/nstep
     else
-        delta = (t_end - t_start) / nstep
+        delta = (t_end - t_start)/nstep
     end if
 
     if (t_end <= t_start) call MpiStop('TRanges_Add: end must be larger than start')
     if (nstep <= 0) call MpiStop('TRanges_Add: nstep must be > 0')
 
     nreg = 0
-    allocate(NewRanges(this%count+1))
-    NewR%Low   = t_start
-    NewR%High  = t_end
+    allocate(NewRanges(this%count + 1))
+    NewR%Low = t_start
+    NewR%High = t_end
     NewR%delta = delta
     NewR%steps = nstep
     NewR%IsLog = WantLog
     call Setmins(NewR)
 
-    !Add existing ranges adjusting existing bounds if overlapping non-trivially
-    do i=1, this%count
+    ! Add existing ranges adjusting existing bounds if overlapping non-trivially
+    do i = 1, this%count
         associate(R => this%R(i))
             if (NewR%Low >= R%Low .and. NewR%High <= R%High .and. &
-                (NewR%Delta_min >= R%Delta_max .or. (NewR%IsLog .eqv. R%IsLog)  .and. NewR%delta >= R%delta)) then
-                !New range narrower than existing range and with wider spacing
+                (NewR%delta_min >= R%delta_max .or. (NewR%IsLog .eqv. R%IsLog) .and. NewR%delta >= R%delta)) then
+                ! New range narrower than existing range and with wider spacing
                 return
             else if (NewR%Low <= R%Low .and. NewR%High >= R%High .and. &
-                (NewR%Delta_min <= R%Delta_min .or. (NewR%IsLog .eqv. R%IsLog)  .and. NewR%delta <= R%delta)) then
-                !R is completely inside and wider than new one
+                (NewR%delta_min <= R%delta_min .or. (NewR%IsLog .eqv. R%IsLog) .and. NewR%delta <= R%delta)) then
+                ! R is completely inside and wider than new one
                 cycle
-            else if (NewR%Delta_min < R%Delta_max .and. NewR%High > R%Low .and. NewR%Low < R%High) then
-                if (R%isLog .and. .not. NewR%isLog) then
-                    !Find point where log and linear spacing become equally fine
-                    nsteps = int(log(NewR%delta/(exp(R%delta)-1)/R%Low)/R%delta+1)
+            else if (NewR%delta_min < R%delta_max .and. NewR%High > R%Low .and. NewR%Low < R%High) then
+                if (R%IsLog .and. .not. NewR%IsLog) then
+                    ! Find point where log and linear spacing become equally fine
+                    nsteps = int(log(NewR%delta/(exp(R%delta) - 1)/R%Low)/R%delta + 1)
                     splitpt = R%Low*exp(R%delta*nsteps)
-                    if (splitpt*(1-exp(-R%delta)) > NewR%delta*(1+this%RangeTol)) then
-                        splitpt = NewR%delta/(1-exp(-R%delta))
+                    if (splitpt*(1 - exp(-R%delta)) > NewR%delta*(1 + this%RangeTol)) then
+                        splitpt = NewR%delta/(1 - exp(-R%delta))
                     end if
 
                     if (splitpt < R%High) then
@@ -247,17 +248,17 @@
                             TmpR%Low = NewR%High
                             TmpR%High = R%High
                             TmpR%IsLog = R%IsLog
-                            call SetDelta(TmpR, R%Delta)
+                            call SetDelta(TmpR, R%delta)
                             call AddRange(TmpR)
                         end if
                         R%High = max(NewR%Low, splitpt)
                         call SetDelta(R, R%delta)
                     end if
                 else if (.not. R%IsLog .and. NewR%IsLog) then
-                    nsteps = int(log(R%delta/(exp(NewR%delta)-1)/NewR%Low)/NewR%delta+1)
+                    nsteps = int(log(R%delta/(exp(NewR%delta) - 1)/NewR%Low)/NewR%delta + 1)
                     splitpt = NewR%Low*exp(NewR%delta*nsteps)
-                    if (splitpt*(1-exp(-NewR%delta)) > R%delta*(1+this%RangeTol)) then
-                        splitpt = R%delta/(1-exp(-NewR%delta))
+                    if (splitpt*(1 - exp(-NewR%delta)) > R%delta*(1 + this%RangeTol)) then
+                        splitpt = R%delta/(1 - exp(-NewR%delta))
                     end if
                     if (splitpt < R%High .and. splitpt > R%Low) then
                         if (R%Low < NewR%Low) then
@@ -277,47 +278,47 @@
     end do
     this%changed = .true.
     if (allocated(this%R)) deallocate(this%R)
-    if (nreg>0) allocate(this%R, source = NewRanges(1:nreg))
+    if (nreg > 0) allocate(this%R, source=NewRanges(1:nreg))
     this%count = nreg
     call AddRange(NewR)
 
-    allocate(EndPoints(0:nreg * 2))
+    allocate(EndPoints(0:nreg*2))
 
-    !Get end points in order
+    ! Get end points in order
     ix = 0
-    do i=1, nreg
-        associate (AReg => NewRanges(i))
-            if (ix==0) then
+    do i = 1, nreg
+        associate(AReg => NewRanges(i))
+            if (ix == 0) then
                 EndPoints(1) = AReg%Low
                 EndPoints(2) = AReg%High
                 ix = 2
             else
                 ixin = ix
-                do j=1,ixin
+                do j = 1, ixin
                     if (AReg%Low < EndPoints(j)) then
-                        EndPoints(j+1:ix+1) = EndPoints(j:ix)
+                        EndPoints(j + 1:ix + 1) = EndPoints(j:ix)
                         EndPoints(j) = AReg%Low
-                        ix=ix+1
+                        ix = ix + 1
                         exit
                     end if
                 end do
                 if (ixin == ix) then
-                    ix = ix+1
+                    ix = ix + 1
                     EndPoints(ix) = AReg%Low
-                    ix = ix+1
+                    ix = ix + 1
                     EndPoints(ix) = AReg%High
                 else
                     ixin = ix
-                    do j=1,ixin
+                    do j = 1, ixin
                         if (AReg%High < EndPoints(j)) then
-                            EndPoints(j+1:ix+1) = EndPoints(j:ix)
+                            EndPoints(j + 1:ix + 1) = EndPoints(j:ix)
                             EndPoints(j) = AReg%High
-                            ix=ix+1
+                            ix = ix + 1
                             exit
                         end if
                     end do
                     if (ixin == ix) then
-                        ix = ix+1
+                        ix = ix + 1
                         EndPoints(ix) = AReg%High
                     end if
                 end if
@@ -325,17 +326,17 @@
         end associate
     end do
 
-    !remove duplicate points
+    ! remove duplicate points
     ixin = ix
     ix = 1
-    do i=2, ixin
+    do i = 2, ixin
         if (EndPoints(i) /= EndPoints(ix)) then
-            ix=ix+1
+            ix = ix + 1
             EndPoints(ix) = EndPoints(i)
         end if
     end do
 
-    !ix is the number of end points
+    ! ix is the number of end points
     this%Lowest = EndPoints(1)
     this%Highest = EndPoints(ix)
     this%count = 0
@@ -343,45 +344,45 @@
     max_delta = this%Highest - this%Lowest
 
     if (.not. allocated(this%R) .or. size(this%R) < ix) then
-        if (allocated (this%R)) deallocate (this%R)
-        allocate (this%R(ix))
+        if (allocated(this%R)) deallocate(this%R)
+        allocate(this%R(ix))
     end if
 
     allocate(RequestDelta(ix))
 
-    do i=1, ix - 1
-        associate (AReg => this%R(i))
+    do i = 1, ix - 1
+        associate(AReg => this%R(i))
             AReg%Low = EndPoints(i)
-            AReg%High = EndPoints(i+1)
+            AReg%High = EndPoints(i + 1)
 
-            delta = max_delta  ! max_delta = EndPoints(i+1) - EndPoints(i)
+            delta = max_delta ! max_delta = EndPoints(i + 1) - EndPoints(i)
             AReg%IsLog = .false.
-            !Loop over requested ranges to find step size "delta" required to satisfy requirements for this AReg
-            do j=1, nreg
+            ! Loop over requested ranges to find step size "delta" required to satisfy requirements for this AReg
+            do j = 1, nreg
                 if (AReg%Low >= NewRanges(j)%Low .and. AReg%Low < NewRanges(j)%High) then
                     if (NewRanges(j)%IsLog) then
                         if (AReg%IsLog) then
-                            delta = min(delta,NewRanges(j)%delta)
+                            delta = min(delta, NewRanges(j)%delta)
                         else
-                            min_log_step = AReg%Low*(exp(NewRanges(j)%delta)-1)
+                            min_log_step = AReg%Low*(exp(NewRanges(j)%delta) - 1)
                             if (min_log_step < delta) then
-                                max_log_step = AReg%High*(1-exp(-NewRanges(j)%delta))
+                                max_log_step = AReg%High*(1 - exp(-NewRanges(j)%delta))
                                 AReg%IsLog = .true.
                                 if (max_log_step <= delta) then
                                     delta = NewRanges(j)%delta
                                 else
-                                    delta = -log(1-delta/AReg%High)
+                                    delta = -log(1 - delta/AReg%High)
                                 end if
                             end if
                         end if
-                    else !New Range is not log
+                    else ! New Range is not log
                         if (AReg%IsLog) then
-                            max_log_step = AReg%High*(1-exp(-delta))
+                            max_log_step = AReg%High*(1 - exp(-delta))
                             if (NewRanges(j)%delta < max_log_step) then
-                                min_log_step = AReg%Low*(exp(delta)-1)
-                                if (min_log_step <  NewRanges(j)%delta) then
-                                    !This is obviously not as good as splitting up the range
-                                    delta = -log(1-NewRanges(j)%delta/AReg%High)
+                                min_log_step = AReg%Low*(exp(delta) - 1)
+                                if (min_log_step < NewRanges(j)%delta) then
+                                    ! This is obviously not as good as splitting up the range
+                                    delta = -log(1 - NewRanges(j)%delta/AReg%High)
                                 else
                                     AReg%IsLog = .false.
                                     delta = NewRanges(j)%delta
@@ -399,56 +400,55 @@
         end associate
     end do
 
-
-    !Get rid of tiny TRanges
+    ! Get rid of tiny TRanges
     ix = this%count
-    do i=ix, 1, -1
-        associate (AReg => this%R(i))
-            if (AReg%steps ==1) then
-                Diff = AReg%High - AReg%Low
+    do i = ix, 1, -1
+        associate(AReg => this%R(i))
+            if (AReg%steps == 1) then
+                diff = AReg%High - AReg%Low
                 if (AReg%IsLog) then
-                    min_request = AReg%Low*(exp(RequestDelta(i))-1)
-                    max_request = AReg%High*(1-exp(-RequestDelta(i)))
+                    min_request = AReg%Low*(exp(RequestDelta(i)) - 1)
+                    max_request = AReg%High*(1 - exp(-RequestDelta(i)))
                 else
                     min_request = RequestDelta(i)
                     max_request = min_request
                 end if
-                if (i/= this%count) then
-                    associate (LastReg => this%R(i+1))
-                        if (RequestDelta(i) >= AReg%delta .and. Diff <= LastReg%Delta_min &
-                            .and. LastReg%Delta_min <= max_request .and. &
+                if (i /= this%count) then
+                    associate(LastReg => this%R(i + 1))
+                        if (RequestDelta(i) >= AReg%delta .and. diff <= LastReg%delta_min &
+                            .and. LastReg%delta_min <= max_request .and. &
                             (.not. LastReg%IsLog .or. AReg%Low > LastReg%Low*exp(-LastReg%delta))) then
 
                             LastReg%Low = AReg%Low
-                            if (Diff > LastReg%Delta_min*this%RangeTol) then
-                                LastReg%steps =  LastReg%steps + 1
+                            if (diff > LastReg%delta_min*this%RangeTol) then
+                                LastReg%steps = LastReg%steps + 1
                             end if
                             if (LastReg%IsLog) then
-                                LastReg%delta = log(LastReg%High/LastReg%Low) / LastReg%steps
+                                LastReg%delta = log(LastReg%High/LastReg%Low)/LastReg%steps
                             else
-                                LastReg%delta = (LastReg%High -LastReg%Low) / LastReg%steps
+                                LastReg%delta = (LastReg%High - LastReg%Low)/LastReg%steps
                             end if
-                            this%R(i:this%Count-1) = this%R(i+1:this%Count)
-                            this%Count = this%Count -1
+                            this%R(i:this%count - 1) = this%R(i + 1:this%count)
+                            this%count = this%count - 1
                             cycle
                         end if
                     end associate
                 end if
-                if (i/=1) then
-                    associate (LastReg => this%R(i-1))
-                        if (RequestDelta(i) >= AReg%delta .and. Diff <= LastReg%Delta_max &
-                            .and. (LastReg%Delta_max <= min_request .or. diff < LastReg%Delta_min*this%RangeTol)) then
+                if (i /= 1) then
+                    associate(LastReg => this%R(i - 1))
+                        if (RequestDelta(i) >= AReg%delta .and. diff <= LastReg%delta_max &
+                            .and. (LastReg%delta_max <= min_request .or. diff < LastReg%delta_min*this%RangeTol)) then
                             LastReg%High = AReg%High
-                            if (Diff > LastReg%Delta_max*this%RangeTol) then
-                                LastReg%steps =  LastReg%steps + 1
+                            if (diff > LastReg%delta_max*this%RangeTol) then
+                                LastReg%steps = LastReg%steps + 1
                             end if
                             if (LastReg%IsLog) then
-                                LastReg%delta = log(LastReg%High/LastReg%Low) / LastReg%steps
+                                LastReg%delta = log(LastReg%High/LastReg%Low)/LastReg%steps
                             else
-                                LastReg%delta = (LastReg%High -LastReg%Low) / LastReg%steps
+                                LastReg%delta = (LastReg%High - LastReg%Low)/LastReg%steps
                             end if
-                            this%R(i:this%Count-1) = this%R(i+1:this%Count)
-                            this%Count = this%Count -1
+                            this%R(i:this%count - 1) = this%R(i + 1:this%count)
+                            this%count = this%count - 1
                         end if
                     end associate
                 end if
@@ -456,24 +456,23 @@
         end associate
     end do
 
-
-    !Set up start indices and get total number of steps
+    ! Set up start indices and get total number of steps
     nsteps = 1
-    do i = 1, this%Count
-        associate (AReg => this%R(i))
-            AReg%Start_index = nsteps
+    do i = 1, this%count
+        associate(AReg => this%R(i))
+            AReg%start_index = nsteps
             nsteps = nsteps + AReg%steps
             if (AReg%IsLog) then
-                if (AReg%steps ==1) then
-                    AReg%Delta_min = AReg%High - AReg%Low
-                    AReg%Delta_max = AReg%Delta_min
+                if (AReg%steps == 1) then
+                    AReg%delta_min = AReg%High - AReg%Low
+                    AReg%delta_max = AReg%delta_min
                 else
-                    AReg%Delta_min = AReg%Low*(exp(AReg%delta)-1)
-                    AReg%Delta_max = AReg%High*(1-exp(-AReg%delta))
+                    AReg%delta_min = AReg%Low*(exp(AReg%delta) - 1)
+                    AReg%delta_max = AReg%High*(1 - exp(-AReg%delta))
                 end if
             else
-                AReg%Delta_max = AReg%delta
-                AReg%Delta_min = AReg%delta
+                AReg%delta_max = AReg%delta
+                AReg%delta_min = AReg%delta
             end if
         end associate
     end do
@@ -482,25 +481,26 @@
 
     contains
 
-    subroutine Setmins(AReg)
+    subroutine Setmins(Areg)
     type(TRange), intent(inout) :: Areg
 
-    if (AReg%IsLog) then
-        if (AReg%steps ==1) then
-            AReg%Delta_min = AReg%High - AReg%Low
-            AReg%Delta_max = AReg%Delta_min
+    if (Areg%IsLog) then
+        if (Areg%steps == 1) then
+            Areg%delta_min = Areg%High - Areg%Low
+            Areg%delta_max = Areg%delta_min
         else
-            AReg%Delta_min = AReg%Low*(exp(AReg%delta)-1)
-            AReg%Delta_max = AReg%High*(1-exp(-AReg%delta))
+            Areg%delta_min = Areg%Low*(exp(Areg%delta) - 1)
+            Areg%delta_max = Areg%High*(1 - exp(-Areg%delta))
         end if
     else
-        AReg%Delta_max = AReg%delta
-        AReg%Delta_min = AReg%delta
+        Areg%delta_max = Areg%delta
+        Areg%delta_min = Areg%delta
     end if
+
     end subroutine
 
     subroutine SetDelta(AReg, delta)
-    Type(TRange) :: AReg
+    type(TRange) :: AReg
     double precision, intent(in) :: delta
     double precision Diff
 
@@ -508,34 +508,33 @@
         Diff = log(AReg%High/AReg%Low)
     else
         Diff = AReg%High - AReg%Low
-    endif
+    end if
     if (delta >= Diff) then
         AReg%delta = Diff
         AReg%steps = 1
     else
-        AReg%steps  = max(1,int(Diff/delta + 1.d0 - this%RangeTol))
-        AReg%delta = Diff / AReg%steps
+        AReg%steps = max(1, int(Diff/delta + 1.d0 - this%RangeTol))
+        AReg%delta = Diff/AReg%steps
     end if
     call Setmins(AReg)
 
     end subroutine SetDelta
 
-
     subroutine AddRange(R)
-    Type(TRange), intent(in) :: R
-    Type(TRange), allocatable :: Tmp(:)
+    type(TRange), intent(in) :: R
+    type(TRange), allocatable :: Tmp(:)
 
-    nreg = nreg +1
-    if (nreg> size(NewRanges)) then
-        allocate(tmp(nreg+3))
-        tmp(:nreg-1) = NewRanges(:nreg-1)
-        call move_alloc(tmp, NewRanges)
+    nreg = nreg + 1
+    if (nreg > size(NewRanges)) then
+        allocate(Tmp(nreg + 3))
+        Tmp(:nreg - 1) = NewRanges(:nreg - 1)
+        call move_alloc(Tmp, NewRanges)
     end if
     NewRanges(nreg) = R
+
     end subroutine
 
     end subroutine TRanges_Add
-
 
     subroutine TRanges_IndexOfOrdered(this, values, n, indices)
     ! Vectorized IndexOf for a monotonically ordered array.
@@ -554,7 +553,7 @@
 
     if (n <= 0) return
 
-    count   = this%count
+    count = this%count
     npoints = this%npoints
     highest = this%Highest
 
@@ -580,10 +579,10 @@
             low = this%R(reg)%Low
             if (tau < low) call range_error(tau, highest)
 
-            high        = this%R(reg)%High
+            high = this%R(reg)%High
             start_index = this%R(reg)%start_index
-            inv_delta   = 1.0d0 / this%R(reg)%delta
-            is_log      = this%R(reg)%IsLog
+            inv_delta = 1.0d0/this%R(reg)%delta
+            is_log = this%R(reg)%IsLog
 
             ! values below this%Highest are indexed, values >= this%Highest
             ! map to this%npoints.
@@ -597,14 +596,14 @@
                 do while (j <= n)
                     tau = values(j)
                     if (tau >= limit) exit
-                    indices(j) = start_index + int(log(tau / low) * inv_delta)
+                    indices(j) = start_index + int(log(tau/low)*inv_delta)
                     j = j + 1
                 end do
             else
                 do while (j <= n)
                     tau = values(j)
                     if (tau >= limit) exit
-                    indices(j) = start_index + int((tau - low) * inv_delta)
+                    indices(j) = start_index + int((tau - low)*inv_delta)
                     j = j + 1
                 end do
             end if
@@ -633,21 +632,21 @@
             if (tau < low) call range_error(tau, highest)
 
             start_index = this%R(reg)%start_index
-            inv_delta   = 1.0d0 / this%R(reg)%delta
-            is_log      = this%R(reg)%IsLog
+            inv_delta = 1.0d0/this%R(reg)%delta
+            is_log = this%R(reg)%IsLog
 
             if (is_log) then
                 do while (j <= n)
                     tau = values(j)
                     if (tau < low) exit
-                    indices(j) = start_index + int(log(tau / low) * inv_delta)
+                    indices(j) = start_index + int(log(tau/low)*inv_delta)
                     j = j + 1
                 end do
             else
                 do while (j <= n)
                     tau = values(j)
                     if (tau < low) exit
-                    indices(j) = start_index + int((tau - low) * inv_delta)
+                    indices(j) = start_index + int((tau - low)*inv_delta)
                     j = j + 1
                 end do
             end if
@@ -661,25 +660,25 @@
 
     print *, "tau=", tau, ",this%Highest=", highest
     call MpiStop('TRanges_IndexOfOrdered: value out of range')
+
     end subroutine range_error
 
     end subroutine TRanges_IndexOfOrdered
-
 
     subroutine TRanges_Write(this)
     class(TRanges), intent(in), target :: this
     integer :: i
 
-    do i=1,this%count
-        associate (AReg => this%R(i))
+    do i = 1, this%count
+        associate(AReg => this%R(i))
             if (AReg%IsLog) then
-                Write (*,'("Range ",I3,":", 3E14.4," log")') i, AReg%Low, AReg%High, AReg%delta
+                write(*, '("Range ",I3,":", 3E14.4," log")') i, AReg%Low, AReg%High, AReg%delta
             else
-                Write (*,'("Range ",I3,":", 3E14.4," linear")') i, AReg%Low, AReg%High, AReg%delta
+                write(*, '("Range ",I3,":", 3E14.4," linear")') i, AReg%Low, AReg%High, AReg%delta
             end if
         end associate
     end do
-    end subroutine TRanges_Write
 
+    end subroutine TRanges_Write
 
     end module RangeUtils

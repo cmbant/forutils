@@ -9,10 +9,10 @@
     use RangesTests
     implicit none
 
-    integer :: fails =0
+    integer :: fails = 0
 
-    !If anything fails it is quite likely to be a compiler bug
-    !Over the years many compiler bugs have appeared.
+    ! If anything fails it is quite likely to be a compiler bug
+    ! Over the years many compiler bugs have appeared.
     fails = fails + RunArrayTests()
     fails = fails + RunListTests()
     fails = fails + RunInterpolationTests()
@@ -22,6 +22,6 @@
     fails = fails + RunIniTests()
 
     print *, 'Total fails: ', fails
-    if (fails>0) error stop 'More than one test failed'
+    if (fails > 0) error stop 'More than one test failed'
 
     end program

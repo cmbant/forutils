@@ -1,17 +1,17 @@
     module MiscUtils
     implicit none
 
-    INTERFACE PresentDefault
+    interface PresentDefault
     module procedure PresentDefault_S, PresentDefault_L, PresentDefault_I, PresentDefault_R, PresentDefault_D
-    END INTERFACE PresentDefault
+    end interface PresentDefault
 
-    INTERFACE IfThenElse
+    interface IfThenElse
     module procedure IfThenElse_S, IfThenElse_L, IfThenElse_I, IfThenElse_R, IfThenElse_D
-    END INTERFACE IfThenElse
+    end interface IfThenElse
 
-    INTERFACE IsFloat
-    module procedure IsFloat0, IsFloat1, IsFloat2
-    END INTERFACE IsFloat
+    interface IsFloat
+    module procedure isFloat0, isFloat1, isFloat2
+    end interface IsFloat
 
     contains
 
@@ -20,9 +20,9 @@
     logical :: Sout
 
     if (present(S)) then
-        SOut = S
+        Sout = S
     else
-        SOut = .false.
+        Sout = .false.
     end if
 
     end function DefaultFalse
@@ -32,24 +32,24 @@
     logical :: Sout
 
     if (present(S)) then
-        SOut = S
+        Sout = S
     else
-        SOut = .true.
+        Sout = .true.
     end if
 
     end function DefaultTrue
 
-
     function PresentDefault_S(default, S) result(Sout)
-    character(LEN=*), intent(in), target :: default
-    character(LEN=*), intent(in), target, optional :: S
-    character(LEN=:), pointer :: Sout
+    character(len=*), intent(in), target :: default
+    character(len=*), intent(in), target, optional :: S
+    character(len=:), pointer :: Sout
 
     if (present(S)) then
-        SOut => S
+        Sout => S
     else
-        SOut => default
+        Sout => default
     end if
+
     end function PresentDefault_S
 
     pure elemental function PresentDefault_L(default, S) result(Sout)
@@ -58,10 +58,11 @@
     logical :: Sout
 
     if (present(S)) then
-        SOut = S
+        Sout = S
     else
-        SOut = default
+        Sout = default
     end if
+
     end function PresentDefault_L
 
     pure elemental function PresentDefault_I(default, S) result(Sout)
@@ -70,41 +71,43 @@
     integer :: Sout
 
     if (present(S)) then
-        SOut = S
+        Sout = S
     else
-        SOut = default
+        Sout = default
     end if
+
     end function PresentDefault_I
 
     pure elemental function PresentDefault_R(default, S) result(Sout)
     real, intent(in) :: default
     real, intent(in), optional :: S
-    real:: Sout
+    real :: Sout
 
     if (present(S)) then
-        SOut = S
+        Sout = S
     else
-        SOut = default
+        Sout = default
     end if
+
     end function PresentDefault_R
 
     pure elemental function PresentDefault_D(default, S) result(Sout)
     double precision, intent(in) :: default
     double precision, intent(in), optional :: S
-    double precision:: Sout
+    double precision :: Sout
 
     if (present(S)) then
-        SOut = S
+        Sout = S
     else
-        SOut = default
+        Sout = default
     end if
-    end function PresentDefault_D
 
+    end function PresentDefault_D
 
     function IfThenElse_S(flag, either, or) result(IfThenElse)
     logical, intent(in) :: flag
-    character(LEN=:), pointer :: IfThenElse
-    character(LEN=*), target :: either, or
+    character(len=:), pointer :: IfThenElse
+    character(len=*), target :: either, or
 
     if (flag) then
         IfThenElse => either
@@ -168,7 +171,7 @@
     pure logical function isFloat0(R)
     class(*), intent(in) :: R
 
-    select type(R)
+    select type (R)
     type is (real)
         isFloat0 = .true.
     type is (double precision)
@@ -176,19 +179,20 @@
     class default
         isFloat0 = .false.
     end select
+
     end function isFloat0
 
     pure logical function isFloat1(R)
     class(*), intent(in) :: R(:)
 
-    isFloat1 = isFloat0(R(LBOUND(R,1)))
+    isFloat1 = isFloat0(R(lbound(R, 1)))
 
     end function isFloat1
 
     pure logical function isFloat2(R)
-    class(*), intent(in) :: R(:,:)
+    class(*), intent(in) :: R(:, :)
 
-    isFloat2 = isFloat0(R(LBOUND(R,1),LBOUND(R,2)))
+    isFloat2 = isFloat0(R(lbound(R, 1), lbound(R, 2)))
 
     end function isFloat2
 

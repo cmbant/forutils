@@ -2,17 +2,17 @@
     use FileUtils
     implicit none
 
-    character(LEN=*), parameter :: temp_file='test.tmp'
+    character(len=*), parameter :: temp_file = 'test.tmp'
 
-    !Some things are already tested in ObjectLists_tests
+    ! Some things are already tested in ObjectLists_tests
 
     contains
 
-    function RunFileTests() result (fails)
+    function RunFileTests() result(fails)
     integer fails
-    character(LEN=7400) :: St
-    Type(TTextFile) :: T
-    character(LEN=:), allocatable :: InLine, comment
+    character(len=7400) :: St
+    type(TTextFile) :: T
+    character(len=:), allocatable :: InLine, comment
     integer line
     real testval
 
@@ -26,41 +26,40 @@
     call T%Write('#comment header')
     call T%Write(' ')
     call T%Write(St)
-    call T%Write('name = ',3.04)
+    call T%Write('name = ', 3.04)
     call T%Write(' tester values')
     call T%Close()
 
     line = 0
-    do while (T%ReadNextContentLine(temp_file,InLine))
-        line = line+1
-        if (line==1) then
-            if (Inline/=St) then
-                fails = fails+1
+    do while (T%ReadNextContentLine(temp_file, InLine))
+        line = line + 1
+        if (line == 1) then
+            if (InLine /= St) then
+                fails = fails + 1
                 print *, 'Error reading string'
             end if
-        else if (line==2) then
-            read(InLine(7:),*) testval
+        else if (line == 2) then
+            read(InLine(7:), *) testval
             if (testval /= 3.04) then
-                fails = fails+1
+                fails = fails + 1
                 print *, 'Error reading real'
             end if
         end if
     end do
 
     call T%Open(temp_file)
-    if (T%ReadLineSkipEmptyAndComments(InLine, Comment)) then
-        if (comment/='comment header') then
-            fails = fails+1
+    if (T%ReadLineSkipEmptyAndComments(InLine, comment)) then
+        if (comment /= 'comment header') then
+            fails = fails + 1
             print *, 'Error reading header'
         end if
     else
-        fails= fails+1
+        fails = fails + 1
         print *, 'Error reading line'
     end if
     call T%Close(del=.true.)
-    if (fails==0) print *,'OK file tests'
+    if (fails == 0) print *, 'OK file tests'
 
     end function RunFileTests
-
 
     end module FileTests
