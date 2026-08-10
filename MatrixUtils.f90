@@ -329,7 +329,7 @@
     end subroutine Matrix_ReadSingle
 
 
-    function Matrix_Diag(M, n)
+    pure function Matrix_Diag(M, n)
     integer, intent(in) :: n
     real(dm), intent(in) :: M(:,:)
     real(dm) Matrix_Diag(n)

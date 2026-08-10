@@ -165,8 +165,8 @@
 
     end function FileSize
 
-    function TxtNumberColumns(InLine) result(n)
-    character(LEN=*) :: InLine
+    pure function TxtNumberColumns(InLine) result(n)
+    character(LEN=*), intent(in) :: InLine
     integer n,i
     logical isNum
 
@@ -183,8 +183,8 @@
 
     end function TxtNumberColumns
 
-    function TxtColumns(InLine) result(n)
-    character(LEN=*) :: InLine
+    pure function TxtColumns(InLine) result(n)
+    character(LEN=*), intent(in) :: InLine
     integer n,i
     logical isNum
 
@@ -240,8 +240,8 @@
 
     end subroutine
 
-    function Opened(this)
-    class(TFileStream) :: this
+    pure function Opened(this)
+    class(TFileStream), intent(in) :: this
     logical Opened
     Opened = this%unit /=0
     end function Opened
@@ -865,8 +865,8 @@
 
     end function Lines
 
-    function DefaultAdvance(this,advance)
-    class(TTextFile) :: this
+    pure function DefaultAdvance(this,advance)
+    class(TTextFile), intent(in) :: this
     logical, intent(in), optional :: advance
     character(3) :: DefaultAdvance
 
@@ -1212,7 +1212,7 @@
     end function LastFileLine
 
 
-    function CharIsSlash(C)
+    pure elemental function CharIsSlash(C)
     character, intent(in) :: C
     logical CharIsSlash
     character, parameter :: win_slash = char(92)
@@ -1221,7 +1221,7 @@
 
     end function CharIsSlash
 
-    function IsFullPath(aname)
+    pure elemental function IsFullPath(aname)
     character(LEN=*), intent(IN) :: aname
     logical IsFullPath
 
@@ -1231,7 +1231,7 @@
 
     end function IsFullpath
 
-    function ExtractFilePath(aname)
+    pure function ExtractFilePath(aname)
     character(LEN=*), intent(IN) :: aname
     character(LEN=:), allocatable :: ExtractFilePath
     integer i
@@ -1246,7 +1246,7 @@
 
     end function ExtractFilePath
 
-    function ExtractFileExt(aname)
+    pure function ExtractFileExt(aname)
     character(LEN=*), intent(IN) :: aname
     character(LEN=:), allocatable :: ExtractFileExt
     integer len, i
@@ -1266,7 +1266,7 @@
     end function ExtractFileExt
 
 
-    function ExtractFileName(aname, no_ext, all_ext)
+    pure function ExtractFileName(aname, no_ext, all_ext)
     character(LEN=*), intent(IN) :: aname
     character(LEN=:), allocatable :: ExtractFileName
     logical, intent(in), optional :: no_ext, all_ext
@@ -1291,7 +1291,7 @@
 
     end function ExtractFileName
 
-    function ChangeFileExt(aname,ext)
+    pure function ChangeFileExt(aname,ext)
     character(LEN=*), intent(IN) :: aname,ext
     character(LEN=:), allocatable :: ChangeFileExt
     integer len, i
@@ -1307,7 +1307,7 @@
 
     end function ChangeFileExt
 
-    function CheckTrailingSlash(aname)
+    pure function CheckTrailingSlash(aname)
     character(LEN=*), intent(in) :: aname
     character(LEN=:), allocatable :: CheckTrailingSlash
     integer alen
@@ -1322,7 +1322,7 @@
     end function CheckTrailingSlash
 
 
-    function File_Join(path, aname)
+    pure function File_Join(path, aname)
     character(LEN=*), intent(in) :: path, aname
     character(LEN=:), allocatable :: File_Join
 

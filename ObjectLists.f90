@@ -240,8 +240,8 @@
 
     end subroutine AssignPointers
 
-    integer function DeltaSize(this)
-    Class(TObjectList) :: this
+    pure integer function DeltaSize(this)
+    Class(TObjectList), intent(in) :: this
 
     DeltaSize= this%Delta + this%Count/this%DeltaScale
 

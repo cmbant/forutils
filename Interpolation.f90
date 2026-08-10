@@ -923,7 +923,7 @@
     ! derivatives at end points.
 
     !Thanks Martin Reinecke
-    subroutine spline(x,y,n,d11,d1n,d2)
+    pure subroutine spline(x,y,n,d11,d1n,d2)
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: x(n), y(n), d11, d1n
     real(sp_acc), intent(out) :: d2(n)
@@ -969,7 +969,7 @@
     end do
     end subroutine spline
 
-    subroutine cubic_spline_second_derivs(x,y,n,d2,End1,End2)
+    pure subroutine cubic_spline_second_derivs(x,y,n,d2,End1,End2)
     !Second derivatives for a cubic spline; omitted endpoints use natural boundary conditions.
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: x(n), y(n)
@@ -980,7 +980,7 @@
 
     end subroutine cubic_spline_second_derivs
 
-    subroutine cubic_spline_derivatives(x,y,n,d2,dy,End1,End2)
+    pure subroutine cubic_spline_derivatives(x,y,n,d2,dy,End1,End2)
     !Build a cubic spline and return both second derivatives and first derivatives at knots.
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: x(n), y(n)
@@ -992,7 +992,7 @@
 
     end subroutine cubic_spline_derivatives
 
-    subroutine cubic_spline_derivatives_from_second_derivs(x,y,d2,dy,n)
+    pure subroutine cubic_spline_derivatives_from_second_derivs(x,y,d2,dy,n)
     !First derivatives at knots for an existing cubic spline second-derivative table.
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: x(n), y(n), d2(n)
@@ -1009,7 +1009,7 @@
 
     end subroutine cubic_spline_derivatives_from_second_derivs
 
-    subroutine cubic_spline_integral_array(x,y,d2,yint,n)
+    pure subroutine cubic_spline_integral_array(x,y,d2,yint,n)
     !Cumulative integral of a cubic spline at the input knots.
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: x(n), y(n), d2(n)
@@ -1025,7 +1025,7 @@
 
     end subroutine cubic_spline_integral_array
 
-    subroutine cubic_spline_horner_coefficients(x,y,d2,horner,n)
+    pure subroutine cubic_spline_horner_coefficients(x,y,d2,horner,n)
     !Interval polynomial coefficients for cubic spline evaluation in normalized Horner form.
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: x(n), y(n), d2(n)
@@ -1044,7 +1044,7 @@
 
     end subroutine cubic_spline_horner_coefficients
 
-    subroutine cubic_spline_regular_second_derivs(delta,y,n,d2,End1,End2)
+    pure subroutine cubic_spline_regular_second_derivs(delta,y,n,d2,End1,End2)
     !Second derivatives for a regular-grid cubic spline; delta is x(i+1)-x(i).
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: delta, y(n)
@@ -1056,7 +1056,7 @@
 
     end subroutine cubic_spline_regular_second_derivs
 
-    subroutine cubic_spline_regular_horner_coefficients(delta,y,d2,horner,n)
+    pure subroutine cubic_spline_regular_horner_coefficients(delta,y,d2,horner,n)
     !Interval polynomial coefficients for a regular-grid cubic spline in normalized Horner form.
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: delta, y(n), d2(n)
@@ -1075,7 +1075,7 @@
 
     end subroutine cubic_spline_regular_horner_coefficients
 
-    subroutine regular_spline(delta,y,n,d11,d1n,d2)
+    pure subroutine regular_spline(delta,y,n,d11,d1n,d2)
     integer, intent(in) :: n
     real(sp_acc), intent(in) :: delta, y(n), d11, d1n
     real(sp_acc), intent(out) :: d2(n)

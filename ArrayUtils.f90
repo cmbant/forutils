@@ -78,7 +78,7 @@
 
     end subroutine realloc_I
 
-    function IndexOf(aval,arr, n)
+    pure function IndexOf(aval,arr, n)
     integer, intent(in) :: n, arr(n), aval
     integer IndexOf, i
 
@@ -92,7 +92,7 @@
 
     end function IndexOf
 
-    function MaxIndex(arr, n)
+    pure function MaxIndex(arr, n)
     integer, intent(in) :: n
     real, intent(in) :: arr(n)
     integer locs(1:1), MaxIndex
@@ -103,7 +103,7 @@
     end function MaxIndex
 
 
-    function MinIndex(arr, n)
+    pure function MinIndex(arr, n)
     integer, intent(in) :: n
     real, intent(in) :: arr(n)
     integer locs(1:1), MinIndex

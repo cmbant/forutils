@@ -13,7 +13,7 @@
 
     contains
 
-    function IsWhiteSpace(C)
+    pure elemental function IsWhiteSpace(C)
     character, intent(in) :: C
     logical IsWhiteSpace
 
@@ -21,7 +21,7 @@
 
     end function IsWhiteSpace
 
-    function UpperCase(str) result (string)
+    pure elemental function UpperCase(str) result (string)
     !   Changes an ascii string to upper case
     ! https://stackoverflow.com/questions/10759375/how-can-i-write-a-to-upper-or-to-lower-function-in-f90
     character(*), Intent(In) :: str
@@ -36,7 +36,7 @@
 
     end Function UpperCase
 
-    function LowerCase(str) result (string)
+    pure elemental function LowerCase(str) result (string)
     !https://stackoverflow.com/questions/10759375/how-can-i-write-a-to-upper-or-to-lower-function-in-f90
     Character(*), Intent(In) :: str
     Character(LEN(str))      :: string
@@ -92,7 +92,7 @@
     end function GetEnvironmentVariable
 
 
-    function StringStarts(S, substring, index) result(OK)
+    pure elemental function StringStarts(S, substring, index) result(OK)
     character(LEN=*), intent(in) :: S, substring
     integer, intent(in), optional :: index
     logical OK
@@ -108,7 +108,7 @@
 
     end function StringStarts
 
-    function StringTrimmed(S, trimmed) result(newS)
+    pure function StringTrimmed(S, trimmed) result(newS)
     character(LEN=*), intent(in) :: S
     logical, intent(in), optional :: trimmed
     character(LEN=:), allocatable :: newS
@@ -121,7 +121,7 @@
 
     end function StringTrimmed
 
-    subroutine StringReplace(FindS, RepS, S)
+    pure subroutine StringReplace(FindS, RepS, S)
     character(LEN=*), intent(in) :: FindS, RepS
     character(LEN=:), allocatable, intent(inout) :: S
     integer i
@@ -133,7 +133,7 @@
 
     end subroutine StringReplace
 
-    function StringEscape(S, C, escape) result(newS)
+    pure function StringEscape(S, C, escape) result(newS)
     character(LEN=*), intent(in) :: S
     character, intent(in) :: C
     character, intent(in), optional :: escape
@@ -157,9 +157,9 @@
 
     end function StringEscape
 
-    function Join(separator, S, S1,S2,S3,S4,S5,S6, trimmed) result(newS)
+    pure function Join(separator, S, S1,S2,S3,S4,S5,S6, trimmed) result(newS)
     character(LEN=*), intent(in) :: Separator, S, S1
-    character(LEN=*), optional :: S2,S3,S4,S5,S6
+    character(LEN=*), intent(in), optional :: S2,S3,S4,S5,S6
     character(LEN=:), allocatable :: newS
     logical, intent(in), optional :: trimmed
 
@@ -200,7 +200,7 @@
 
     end function IntToStr
 
-    function StrToInt(S)
+    pure function StrToInt(S)
     integer :: StrToInt
     character(LEN=*), intent(in) :: S
 

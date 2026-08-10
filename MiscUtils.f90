@@ -15,7 +15,7 @@
 
     contains
 
-    function DefaultFalse(S) result(Sout)
+    pure elemental function DefaultFalse(S) result(Sout)
     logical, intent(in), optional :: S
     logical :: Sout
 
@@ -27,7 +27,7 @@
 
     end function DefaultFalse
 
-    function DefaultTrue(S) result(Sout)
+    pure elemental function DefaultTrue(S) result(Sout)
     logical, intent(in), optional :: S
     logical :: Sout
 
@@ -52,7 +52,7 @@
     end if
     end function PresentDefault_S
 
-    function PresentDefault_L(default, S) result(Sout)
+    pure elemental function PresentDefault_L(default, S) result(Sout)
     logical, intent(in) :: default
     logical, intent(in), optional :: S
     logical :: Sout
@@ -64,7 +64,7 @@
     end if
     end function PresentDefault_L
 
-    function PresentDefault_I(default, S) result(Sout)
+    pure elemental function PresentDefault_I(default, S) result(Sout)
     integer, intent(in) :: default
     integer, intent(in), optional :: S
     integer :: Sout
@@ -76,7 +76,7 @@
     end if
     end function PresentDefault_I
 
-    function PresentDefault_R(default, S) result(Sout)
+    pure elemental function PresentDefault_R(default, S) result(Sout)
     real, intent(in) :: default
     real, intent(in), optional :: S
     real:: Sout
@@ -88,7 +88,7 @@
     end if
     end function PresentDefault_R
 
-    function PresentDefault_D(default, S) result(Sout)
+    pure elemental function PresentDefault_D(default, S) result(Sout)
     double precision, intent(in) :: default
     double precision, intent(in), optional :: S
     double precision:: Sout
@@ -114,9 +114,9 @@
 
     end function
 
-    function IfThenElse_L(flag, either, or) result(IfThenElse)
-    logical, intent(in) :: flag
-    logical :: IfThenElse, either, or
+    pure elemental function IfThenElse_L(flag, either, or) result(IfThenElse)
+    logical, intent(in) :: flag, either, or
+    logical :: IfThenElse
 
     if (flag) then
         IfThenElse = either
@@ -126,9 +126,10 @@
 
     end function
 
-    function IfThenElse_I(flag, either, or) result(IfThenElse)
+    pure elemental function IfThenElse_I(flag, either, or) result(IfThenElse)
     logical, intent(in) :: flag
-    integer :: IfThenElse, either, or
+    integer, intent(in) :: either, or
+    integer :: IfThenElse
 
     if (flag) then
         IfThenElse = either
@@ -138,9 +139,10 @@
 
     end function
 
-    function IfThenElse_R(flag, either, or) result(IfThenElse)
+    pure elemental function IfThenElse_R(flag, either, or) result(IfThenElse)
     logical, intent(in) :: flag
-    real :: IfThenElse, either, or
+    real, intent(in) :: either, or
+    real :: IfThenElse
 
     if (flag) then
         IfThenElse = either
@@ -150,9 +152,10 @@
 
     end function
 
-    function IfThenElse_D(flag, either, or) result(IfThenElse)
+    pure elemental function IfThenElse_D(flag, either, or) result(IfThenElse)
     logical, intent(in) :: flag
-    double precision :: IfThenElse, either, or
+    double precision, intent(in) :: either, or
+    double precision :: IfThenElse
 
     if (flag) then
         IfThenElse = either
@@ -162,7 +165,7 @@
 
     end function
 
-    logical function isFloat0(R)
+    pure logical function isFloat0(R)
     class(*), intent(in) :: R
 
     select type(R)
@@ -175,14 +178,14 @@
     end select
     end function isFloat0
 
-    logical function isFloat1(R)
+    pure logical function isFloat1(R)
     class(*), intent(in) :: R(:)
 
     isFloat1 = isFloat0(R(LBOUND(R,1)))
 
     end function isFloat1
 
-    logical function isFloat2(R)
+    pure logical function isFloat2(R)
     class(*), intent(in) :: R(:,:)
 
     isFloat2 = isFloat0(R(LBOUND(R,1),LBOUND(R,2)))
