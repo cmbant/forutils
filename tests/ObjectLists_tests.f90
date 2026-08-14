@@ -54,7 +54,7 @@
     subroutine checkL
     class(*), pointer :: PP(:)
 
-    PP => l%ArrayItem(1)
+    PP => L%ArrayItem(1)
     select type (P => PP)
     type is (double precision)
         if (all(P == 1)) then
@@ -67,7 +67,7 @@
         fails = fails + 1
         print *, 'Error getting double real'
     end select
-    PP => l%ArrayItem(2)
+    PP => L%ArrayItem(2)
     select type (P => PP)
     type is (real)
         if (all(P == 2)) then
@@ -80,7 +80,7 @@
         fails = fails + 1
         print *, 'Error getting list real'
     end select
-    PP => l%ArrayItem(3)
+    PP => L%ArrayItem(3)
     select type (P => PP)
     type is (integer)
         if (all(P == 3)) then
@@ -93,7 +93,7 @@
         fails = fails + 1
         print *, 'Error getting int real'
     end select
-    PP => l%ArrayItem(4)
+    PP => L%ArrayItem(4)
     select type (P => PP)
     type is (logical)
         if (all(P .eqv. .true.)) then
@@ -106,7 +106,7 @@
         fails = fails + 1
         print *, 'Error getting list logical'
     end select
-    select type (P => l%ArrayItemIndex(2, 2))
+    select type (P => L%ArrayItemIndex(2, 2))
     type is (real)
         if (P /= 2.0) then
             fails = fails + 1
@@ -135,7 +135,7 @@
     call T%Add(-5.d0)
 
     call T%Sort()
-    if (T%Item(1) == -5.d0 .and. T%item(3) == 0.5d0) then
+    if (T%Item(1) == -5.d0 .and. T%Item(3) == 0.5d0) then
         print *, 'test_TRealLIst OK'
     else
         fails = fails + 1
@@ -152,7 +152,7 @@
     print *, 'test_TRealArrayList'
     call T%Add([0.5d0])
     call T%Add([-3.d0, 1.d0])
-    if (all(T%Item(1) == [0.5d0]) .and. T%item(2, 2) == 1.d0) then
+    if (all(T%Item(1) == [0.5d0]) .and. T%Item(2, 2) == 1.d0) then
         print *, 'test_TRealArrayList OK'
     else
         fails = fails + 1
