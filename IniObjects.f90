@@ -535,7 +535,7 @@
     AValue => this%ValueOf(Key)
 
     if (AValue /= '') then
-        call  this%ReadValues%Add(Key, AValue)
+        call this%ReadValues%Add(Key, AValue)
         if (this%Echo_Read) write(*, *) trim(Key) // ' = ', trim(AValue)
         return
     end if
@@ -571,7 +571,7 @@
         if (.not. present(Default)) call this%Error('key not found', Key)
         AValue = Default
     end if
-    call  this%ReadValues%Add(Key, AValue)
+    call this%ReadValues%Add(Key, AValue)
     if (this%Echo_Read) write(*, *) trim(Key) // ' = ', trim(AValue)
 
     end function Ini_Read_String_Default
@@ -644,7 +644,7 @@
     if (S == '') then
         call this%EmptyCheckDefault(Key, Default)
         Ini_Read_Int = Default
-        call  this%ReadValues%Add(Key, Default)
+        call this%ReadValues%Add(Key, Default)
     else
         if (verify(trim(S), '-+0123456789') /= 0) then
             status = 1
@@ -768,7 +768,7 @@
     if (S == '') then
         call this%EmptyCheckDefault(Key, Default)
         Ini_Read_Double = Default
-        call  this%ReadValues%Add(Key, Default)
+        call this%ReadValues%Add(Key, Default)
     else
         read(S, *, iostat=status) Ini_Read_Double
         if (status /= 0) call this%Error('error reading double', Key)
@@ -808,7 +808,7 @@
     if (S == '') then
         call this%EmptyCheckDefault(Key, Default)
         Ini_Read_Real = Default
-        call  this%ReadValues%Add(Key, Default)
+        call this%ReadValues%Add(Key, Default)
     else
         read(S, *, iostat=status) Ini_Read_Real
         if (status /= 0) call this%Error('error reading real', Key)
@@ -848,7 +848,7 @@
     if (S == '') then
         call this%EmptyCheckDefault(Key, Default)
         Ini_Read_Logical = Default
-        call  this%ReadValues%Add(Key, Default)
+        call this%ReadValues%Add(Key, Default)
     else
         if (verify(trim(S), '10TF') /= 0) then
             status = 1

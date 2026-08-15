@@ -46,7 +46,7 @@
 
     end function GetMatrixTime
 
-    subroutine  Matrix_start(Name)
+    subroutine Matrix_start(Name)
     character(len=*), intent(in) :: Name
 
     if (Matrix_runmsgs) then
@@ -56,7 +56,7 @@
 
     end subroutine Matrix_start
 
-    subroutine  Matrix_end(Name)
+    subroutine Matrix_end(Name)
     character(len=*), intent(in) :: Name
 
     if (Matrix_runmsgs) then
