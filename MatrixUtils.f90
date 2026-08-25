@@ -358,11 +358,11 @@
     call Matrix_start('Diagonalize')
 #ifdef MATRIX_SINGLE
     tmpsize = max((ILAENV_wrap(1, 'SSYTRD', 'U', n, n, n, n) + 2)*n, max(1, 3*n - 1)) ! 3*n**2
-    allocate(tmp(tmpsize));
+    allocate(tmp(tmpsize))
     call SSYEV('V', 'U', n, m, n, diag, tmp, tmpsize, ierr) ! evalues and vectors of symmetric matrix
 #else
     tmpsize = max((ILAENV_wrap(1, 'DSYTRD', 'U', n, n, n, n) + 2)*n, max(1, 3*n - 1)) ! 3*n**2
-    allocate(tmp(tmpsize));
+    allocate(tmp(tmpsize))
     call DSYEV('V', 'U', n, m, n, diag, tmp, tmpsize, ierr) ! evalues and vectors of symmetric matrix
 #endif
     if (ierr /= 0) call MpiStop('Error in Matrix_Diagonalize')
@@ -557,11 +557,11 @@
         rworksize = max(1, 3*n - 2)
 #ifdef MATRIX_SINGLE
         tmpsize = max((ILAENV_wrap(1, 'CHETRD', 'U', n, n, n, n) + 1)*n, max(1, 2*n - 1)) ! 3*n**2
-        allocate(tmp(tmpsize), Rwork(rworksize));
+        allocate(tmp(tmpsize), Rwork(rworksize))
         call CHEEV('V', 'U', n, m, n, diag, tmp, tmpsize, Rwork, ierr) ! evalues and vectors of hermitian matrix
 #else
         tmpsize = max((ILAENV_wrap(1, 'ZHETRD', 'U', n, n, n, n) + 1)*n, max(1, 2*n - 1)) ! 3*n**2
-        allocate(tmp(tmpsize), Rwork(rworksize));
+        allocate(tmp(tmpsize), Rwork(rworksize))
         call ZHEEV('V', 'U', n, m, n, diag, tmp, tmpsize, Rwork, ierr) ! evalues and vectors of hermitian matrix
 #endif
     end if
@@ -800,9 +800,9 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            Out = a*MatMul(Mat, U) + beta*Out
+            Out = a*matmul(Mat, U) + beta*Out
         else
-            Out = MatMul(Mat, U)
+            Out = matmul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
@@ -842,9 +842,9 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            Out = a*MatMul(Mat, U) + beta*Out
+            Out = a*matmul(Mat, U) + beta*Out
         else
-            Out = MatMul(Mat, U)
+            Out = matmul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
@@ -886,9 +886,9 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            Out = a*MatMul(Mat, U) + beta*Out
+            Out = a*matmul(Mat, U) + beta*Out
         else
-            Out = MatMul(Mat, U)
+            Out = matmul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
@@ -985,9 +985,9 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            Out = a*MatMul(Mat, U) + beta*Out
+            Out = a*matmul(Mat, U) + beta*Out
         else
-            Out = MatMul(Mat, U)
+            Out = matmul(Mat, U)
             if (mult /= ROne) Out = Out*mult
         end if
     else
@@ -1026,9 +1026,9 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            Out = a*MatMul(Mat, U) + beta*Out
+            Out = a*matmul(Mat, U) + beta*Out
         else
-            Out = MatMul(Mat, U)
+            Out = matmul(Mat, U)
             if (mult /= COne) Out = Out*mult
         end if
     else
@@ -1069,9 +1069,9 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            Out = a*MatMul(Mat, U) + beta*Out
+            Out = a*matmul(Mat, U) + beta*Out
         else
-            Out = MatMul(Mat, U)
+            Out = matmul(Mat, U)
             if (mult /= ROne) Out = Out*mult
         end if
     else
@@ -1097,7 +1097,7 @@
     if (size(Out, dim=1) < m .or. size(Out, dim=2) < n) call MpiStop('Matrix_CMultGen: bad Out size')
 
     if (matrix_method == Mat_F90) then
-        Out(1:m, 1:n) = MatMul(Mat(1:m, 1:k), U(1:k, 1:n))
+        Out(1:m, 1:n) = matmul(Mat(1:m, 1:k), U(1:k, 1:n))
     else
 #ifdef MATRIX_SINGLE
         call CGEMM('N', 'N', m, n, k, COne, Mat, size(Mat, dim=1), U, size(U, dim=1), CZero, Out, size(Out, dim=1))
@@ -1120,7 +1120,7 @@
     if (size(Out, dim=1) < m .or. size(Out, dim=2) < n) call MpiStop('Matrix_MultGen: bad Out size')
 
     if (matrix_method == Mat_F90) then
-        Out(1:m, 1:n) = MatMul(Mat(1:m, 1:k), U(1:k, 1:n))
+        Out(1:m, 1:n) = matmul(Mat(1:m, 1:k), U(1:k, 1:n))
     else
 #ifdef MATRIX_SINGLE
         call SGEMM('N', 'N', m, n, k, ROne, Mat, size(Mat, dim=1), U, size(U, dim=1), RZero, Out, size(Out, dim=1))
@@ -1242,9 +1242,9 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            Out = mult*MatMul(conjg(transpose(Mat)), U) + beta*Out
+            Out = mult*matmul(conjg(transpose(Mat)), U) + beta*Out
         else
-            Out = MatMul(conjg(transpose(Mat)), U)
+            Out = matmul(conjg(transpose(Mat)), U)
             if (mult /= COne) Out = Out*mult
         end if
     else
@@ -1284,9 +1284,9 @@
     end if
     if (matrix_method == Mat_F90) then
         if (beta /= CZero) then
-            Out = mult*MatMul(transpose(Mat), U) + beta*Out
+            Out = mult*matmul(transpose(Mat), U) + beta*Out
         else
-            Out = MatMul(transpose(Mat), U)
+            Out = matmul(transpose(Mat), U)
             if (mult /= COne) Out = Out*mult
         end if
     else
@@ -1615,8 +1615,13 @@
     integer i, n
 
     n = size(M, dim=1)
-    if (n <= 1) return
     if (size(M, dim=2) /= n) call MpiStop('Matrix_InverseAsymm: non-square matrix')
+    if (n == 0) return
+    if (n == 1) then
+        if (M(1, 1) == 0._dm) call MpiStop('Matrix_InverseAsymm: singular matrix')
+        M(1, 1) = 1._dm/M(1, 1)
+        return
+    end if
 
     allocate(tmp(n, n), VT(n, n))
 
@@ -1900,8 +1905,13 @@
     integer n, WorkSize
 
     n = size(M, dim=1)
-    if (n <= 1) return
     if (size(M, dim=2) /= n) call MpiStop('Matrix_SolveSq: non-square matrix')
+    if (n == 0) return
+    if (n == 1) then
+        if (M(1, 1) == 0._dm) call MpiStop('Matrix_SolveSymm: singular matrix')
+        soln(1) = a(1)/M(1, 1)
+        return
+    end if
     call Matrix_start('SolveSymm')
 
     WorkSize = n**2
@@ -1936,8 +1946,13 @@
     integer n
 
     n = size(M, dim=1)
-    if (n <= 1) return
     if (size(M, dim=2) /= n) call MpiStop('Matrix_SolveSq: non-square matrix')
+    if (n == 0) return
+    if (n == 1) then
+        if (M(1, 1) == 0._dm) call MpiStop('Matrix_SolveASymm: singular matrix')
+        soln(1) = a(1)/M(1, 1)
+        return
+    end if
 
     call Matrix_start('SolveASymm')
 
@@ -2026,9 +2041,9 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            Out = a*MatMul(Mat, vec) + beta*Out
+            Out = a*matmul(Mat, vec) + beta*Out
         else
-            Out = MatMul(Mat, vec)
+            Out = matmul(Mat, vec)
             if (mult /= ROne) Out = Out*mult
         end if
     else
@@ -2069,9 +2084,9 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= SZero) then
-            Out = a*MatMul(Mat, vec) + beta*Out
+            Out = a*matmul(Mat, vec) + beta*Out
         else
-            Out = MatMul(Mat, vec)
+            Out = matmul(Mat, vec)
             if (mult /= SOne) Out = Out*mult
         end if
     else
@@ -2108,9 +2123,9 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            Out = a*MatMul(Mat, vec) + beta*Out
+            Out = a*matmul(Mat, vec) + beta*Out
         else
-            Out = MatMul(Mat, vec)
+            Out = matmul(Mat, vec)
             if (mult /= ROne) Out = Out*mult
         end if
     else
@@ -2151,9 +2166,9 @@
 
     if (matrix_method == Mat_F90) then
         if (beta /= RZero) then
-            Out = a*MatMul(Mat, vec) + beta*Out
+            Out = a*matmul(Mat, vec) + beta*Out
         else
-            Out = MatMul(Mat, vec)
+            Out = matmul(Mat, vec)
             if (mult /= ROne) Out = Out*mult
         end if
     else

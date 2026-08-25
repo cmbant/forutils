@@ -71,6 +71,7 @@
     integer :: pointstep, i
 
     pointstep = 0
+    if (this%count <= 0) call MpiStop('TRanges_IndexOf: no ranges defined')
     do i = 1, this%count
         associate(AReg => this%R(i))
             if (tau < AReg%High .and. tau >= AReg%Low) then
@@ -121,6 +122,7 @@
     logical, intent(in), optional :: want_dpoints
     integer :: i, j, ix
 
+    if (this%count <= 0) call MpiStop('TRanges_GetArray: no ranges defined')
     this%has_dpoints = DefaultTrue(want_dpoints)
 
     call reallocate(this%points, this%npoints)
@@ -154,6 +156,8 @@
 
     halfs = DefaultTrue(half_ends)
 
+    if (this%npoints < 2) call MpiStop('TRanges_Getdpoints: npoints < 2')
+    if (this%changed .or. .not. allocated(this%points)) call this%GetArray(.false.)
     call reallocate(this%dpoints, this%npoints)
     do i = 2, this%npoints - 1
         this%dpoints(i) = (this%points(i + 1) - this%points(i - 1))/2
@@ -180,6 +184,7 @@
     if (t_end <= t_start) &
         call MpiStop('TRanges_Add_delta: end must be larger than start')
     if (t_approx_delta <= 0) call MpiStop('TRanges_Add_delta: delta must be > 0')
+    if (WantLog .and. t_start <= 0) call MpiStop('TRanges_Add_delta: log range start must be > 0')
 
     if (WantLog) then
         n = max(1, int(log(t_end/t_start)/t_approx_delta + 1.d0 - this%RangeTol))
@@ -205,14 +210,15 @@
 
     WantLog = DefaultFalse(IsLog)
 
+    if (t_end <= t_start) call MpiStop('TRanges_Add: end must be larger than start')
+    if (nstep <= 0) call MpiStop('TRanges_Add: nstep must be > 0')
+    if (WantLog .and. t_start <= 0) call MpiStop('TRanges_Add: log range start must be > 0')
+
     if (WantLog) then
         delta = log(t_end/t_start)/nstep
     else
         delta = (t_end - t_start)/nstep
     end if
-
-    if (t_end <= t_start) call MpiStop('TRanges_Add: end must be larger than start')
-    if (nstep <= 0) call MpiStop('TRanges_Add: nstep must be > 0')
 
     nreg = 0
     allocate(NewRanges(this%count + 1))
@@ -277,9 +283,6 @@
         end associate
     end do
     this%changed = .true.
-    if (allocated(this%R)) deallocate(this%R)
-    if (nreg > 0) allocate(this%R, source=NewRanges(1:nreg))
-    this%count = nreg
     call AddRange(NewR)
 
     allocate(EndPoints(0:nreg*2))
@@ -343,8 +346,12 @@
 
     max_delta = this%Highest - this%Lowest
 
-    if (.not. allocated(this%R) .or. size(this%R) < ix) then
-        if (allocated(this%R)) deallocate(this%R)
+    if (allocated(this%R)) then
+        if (size(this%R) < ix) then
+            deallocate(this%R)
+            allocate(this%R(ix))
+        end if
+    else
         allocate(this%R(ix))
     end if
 
@@ -548,10 +555,11 @@
 
     integer :: j, reg, count, npoints, start_index
     double precision :: tau, highest
-    double precision :: low, high, limit, inv_delta
+    double precision :: low, high, limit, delta
     logical :: is_log, ascending
 
     if (n <= 0) return
+    if (this%count <= 0) call MpiStop('TRanges_IndexOfOrdered: no ranges defined')
 
     count = this%count
     npoints = this%npoints
@@ -581,7 +589,7 @@
 
             high = this%R(reg)%High
             start_index = this%R(reg)%start_index
-            inv_delta = 1.0d0/this%R(reg)%delta
+            delta = this%R(reg)%delta
             is_log = this%R(reg)%IsLog
 
             ! values below this%Highest are indexed, values >= this%Highest
@@ -596,14 +604,14 @@
                 do while (j <= n)
                     tau = values(j)
                     if (tau >= limit) exit
-                    indices(j) = start_index + int(log(tau/low)*inv_delta)
+                    indices(j) = start_index + int(log(tau/low)/delta)
                     j = j + 1
                 end do
             else
                 do while (j <= n)
                     tau = values(j)
                     if (tau >= limit) exit
-                    indices(j) = start_index + int((tau - low)*inv_delta)
+                    indices(j) = start_index + int((tau - low)/delta)
                     j = j + 1
                 end do
             end if
@@ -616,7 +624,8 @@
 
             ! Leading values may be above the tabulated upper end.
             ! In the descending case we cannot fill the whole tail.
-            do while (j <= n .and. values(j) >= highest)
+            do while (j <= n)
+                if (values(j) < highest) exit
                 indices(j) = npoints
                 j = j + 1
             end do
@@ -632,21 +641,21 @@
             if (tau < low) call range_error(tau, highest)
 
             start_index = this%R(reg)%start_index
-            inv_delta = 1.0d0/this%R(reg)%delta
+            delta = this%R(reg)%delta
             is_log = this%R(reg)%IsLog
 
             if (is_log) then
                 do while (j <= n)
                     tau = values(j)
                     if (tau < low) exit
-                    indices(j) = start_index + int(log(tau/low)*inv_delta)
+                    indices(j) = start_index + int(log(tau/low)/delta)
                     j = j + 1
                 end do
             else
                 do while (j <= n)
                     tau = values(j)
                     if (tau < low) exit
-                    indices(j) = start_index + int((tau - low)*inv_delta)
+                    indices(j) = start_index + int((tau - low)/delta)
                     j = j + 1
                 end do
             end if

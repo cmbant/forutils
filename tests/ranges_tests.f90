@@ -95,6 +95,49 @@
         print *, R%Array()
     end if
 
+    ! IndexOf/IndexOfOrdered/dArray on a simple evenly-spaced range [1,2,3,4,5]
+    call R%Free()
+    call R%Add(1.d0, 5.d0, 4)
+    if (R%IndexOf(1.d0) /= 1 .or. R%IndexOf(3.d0) /= 3 .or. &
+        R%IndexOf(5.d0) /= 5 .or. R%IndexOf(4.5d0) /= 4) then
+        fails = fails + 1
+        print *, 'Error in IndexOf', R%IndexOf(1.d0), R%IndexOf(3.d0), R%IndexOf(5.d0), R%IndexOf(4.5d0)
+    end if
+
+    block
+        double precision :: vals(5)
+        integer :: indices(5), i
+        vals = [1.d0, 2.3d0, 3.d0, 4.5d0, 5.d0]
+        call R%IndexOfOrdered(vals, 5, indices)
+        do i = 1, 5
+            if (indices(i) /= R%IndexOf(vals(i))) then
+                fails = fails + 1
+                print *, 'Error in IndexOfOrdered (ascending)', i, indices(i), R%IndexOf(vals(i))
+            end if
+        end do
+        ! descending order should give the same per-value result
+        vals = [5.d0, 4.5d0, 3.d0, 2.3d0, 1.d0]
+        call R%IndexOfOrdered(vals, 5, indices)
+        do i = 1, 5
+            if (indices(i) /= R%IndexOf(vals(i))) then
+                fails = fails + 1
+                print *, 'Error in IndexOfOrdered (descending)', i, indices(i), R%IndexOf(vals(i))
+            end if
+        end do
+    end block
+
+    ! Getdpoints must also materialize points when called directly after Add.
+    call R%Getdpoints()
+    if (.not. allocated(R%points) .or. &
+        any(abs(R%dpoints - [0.5d0, 1.d0, 1.d0, 1.d0, 0.5d0]) > 1d-10)) then
+        fails = fails + 1
+        print *, 'Error in direct Getdpoints', R%dpoints
+    end if
+    if (any(abs(R%dArray() - [0.5d0, 1.d0, 1.d0, 1.d0, 0.5d0]) > 1d-10)) then
+        fails = fails + 1
+        print *, 'Error in dArray', R%dArray()
+    end if
+
     if (fails == 0) print *, 'Ranges OK'
 
     end function

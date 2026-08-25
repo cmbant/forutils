@@ -18,7 +18,10 @@ jobs:
       
     - name: Show gfortran version
       run: gfortran --version
-    
+
+    - name: Install LAPACK/BLAS (needed to link MatrixUtils tests)
+      run: sudo apt-get update && sudo apt-get install -y liblapack-dev libblas-dev
+
     - name: Make test script executable
       run: chmod +x tests/run_tests.sh
     

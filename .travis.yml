@@ -31,5 +31,5 @@ install:
   - chmod +x tests/run_tests.sh
      
 script:
-  - docker run -v $(pwd):/forutils -t $HUB /bin/bash -c /forutils/tests/run_tests.sh
+  - docker run -v $(pwd):/forutils -t $HUB /bin/bash -c "apt-get update && apt-get install -y liblapack-dev libblas-dev && /forutils/tests/run_tests.sh"
 

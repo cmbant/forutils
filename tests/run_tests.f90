@@ -7,6 +7,9 @@
     use StringTests
     use ArrayTests
     use RangesTests
+    use MiscTests
+    use RandTests
+    use MatrixTests
     implicit none
 
     integer :: fails = 0
@@ -20,6 +23,9 @@
     fails = fails + RunFileTests()
     fails = fails + RunRangesTests()
     fails = fails + RunIniTests()
+    fails = fails + RunMiscTests()
+    fails = fails + RunRandTests()
+    fails = fails + RunMatrixTests()
 
     print *, 'Total fails: ', fails
     if (fails > 0) error stop 'More than one test failed'

@@ -13,7 +13,7 @@
 #endif
     real(sp_acc), parameter :: SPLINE_DANGLE = 1.e30_sp_acc
     integer, parameter :: GI = sp_acc
-    integer, parameter :: Interpolation_version = 1
+    integer, parameter :: Interpolation_version = 2
 
     type, extends(TSaveLoadStateObject) :: TInterpolator
         private
@@ -100,6 +100,7 @@
     procedure :: Init => TLogRegularCubicSpline_Init
     procedure :: Derivative => TLogRegularCubicSpline_Derivative
     procedure :: GetValue => TLogRegularCubicSpline_Value
+    procedure :: LoadState => TLogRegularCubicSpline_LoadState
     procedure, private :: TSpline1D_ArrayValue => TLogRegularCubicSpline_ArrayValue
     procedure, private :: TSpline1D_IntRangeValue => TLogRegularCubicSpline_IntRangeValue
     end type
@@ -280,6 +281,12 @@
     real(sp_acc) a0, b0, ho, xlo, xhi
 
     call this%FindValue(x, llo, xlo, xhi, error)
+    if (present(error)) then
+        if (error /= 0) then
+            TSpline1D_Value = 0
+            return
+        end if
+    end if
 
     lhi = llo + 1
     ho = xhi - xlo
@@ -300,6 +307,12 @@
     real(sp_acc) a0, b0, ho, dely, xlo, xhi
 
     call this%FindValue(x, llo, xlo, xhi, error)
+    if (present(error)) then
+        if (error /= 0) then
+            TSpline1D_Derivative = 0
+            return
+        end if
+    end if
 
     lhi = llo + 1
     ho = xhi - xlo
@@ -455,6 +468,7 @@
     this%x_guess_factor = (this%n - 1)/(this%Xmax_interp - this%Xmin_interp)
     this%Xmin_check = this%X(1) - this%Xend_tol_interp
     this%Xmax_check = this%X(this%n) + this%Xend_tol_interp
+    if (allocated(this%ddF)) deallocate(this%ddF)
     allocate(this%ddF(this%n))
     call spline(this%X, this%F, this%n, this%start_bc, this%end_bc, this%ddF)
     this%initialized = .true.
@@ -465,12 +479,15 @@
     class(TCubicSpline) :: this
     character(len=*), intent(in) :: Filename
     integer, intent(in), optional :: xcol, ycol
-    integer :: ixcol = 1, iycol = 2
+    integer :: ixcol, iycol
     integer :: nx, ny
     integer :: parse, status
     real(sp_acc), allocatable :: tmp(:)
     character(len=:), allocatable :: InLine
     type(TTextFile) :: F
+
+    ixcol = 1
+    iycol = 2
     if (present(xcol)) ixcol = xcol
     if (present(ycol)) iycol = ycol
 
@@ -523,7 +540,7 @@
     integer, intent(inout) :: llo
     real(sp_acc), intent(out) :: xlo, xhi
 
-    do while (llo < this%n .and. this%X(llo + 1) < x) ! could do binary search here if large
+    do while (llo < this%n - 1 .and. this%X(llo + 1) < x) ! could do binary search here if large
         llo = llo + 1
     end do
     xlo = this%X(llo)
@@ -624,7 +641,7 @@
     real(sp_acc), intent(in), optional :: values(1:)
     real(sp_acc), intent(in), optional :: End1, End2
 
-    if (xmax < xmin) call this%Error('TRegularCubicSpline_Init xmax (%f) < xmin (%f)', xmax, xmin)
+    if (xmax <= xmin) call this%Error('TRegularCubicSpline_Init xmax (%f) < xmin (%f)', xmax, xmin)
     if (n < 2) call this%Error('TRegularCubicSpline_Init needs at at least 2 points')
     call this%InitForSize(n)
     this%xmin = xmin
@@ -650,6 +667,7 @@
     this%Xend_tol_interp = this%delta_x*this%fraction_tol
     this%Xmin_check = this%Xmin_interp - this%Xend_tol_interp
     this%Xmax_check = this%Xmax_interp + this%Xend_tol_interp
+    if (allocated(this%ddF)) deallocate(this%ddF)
     allocate(this%ddF(this%n))
     call regular_spline(this%delta_x, this%F, this%n, this%start_bc, this%end_bc, this%ddF)
     this%initialized = .true.
@@ -809,6 +827,10 @@
     this%delta_x = (this%xmax - this%xmin)/(this%n - 1)
     this%Xmin_interp = this%xmin
     this%Xmax_interp = this%xmax
+    if (this%n > 0) then
+        if (this%read_version >= 2) call F%Read(this%start_bc, this%end_bc)
+        call this%InitInterp(this%start_bc, this%end_bc)
+    end if
 
     end subroutine TRegularCubicSpline_LoadState
 
@@ -818,6 +840,7 @@
 
     call TInterpolator1D_SaveState(this, F)
     call F%Write(this%xmin, this%xmax, this%delta_x)
+    if (this%n > 0) call F%Write(this%start_bc, this%end_bc)
 
     end subroutine TRegularCubicSpline_SaveState
 
@@ -830,7 +853,7 @@
     real(sp_acc), intent(in), optional :: values(1:)
     real(sp_acc), intent(in), optional :: End1, End2
 
-    if (xmin < 0) call this%Error('TLogRegularCubicSpline_Init log with xmin (%f) <0', xmin)
+    if (xmin <= 0) call this%Error('TLogRegularCubicSpline_Init log with xmin (%f) <=0', xmin)
 
     call TRegularCubicSpline_Init(this, xmin, xmax, n)
     this%Xmin_interp = log(xmin)
@@ -843,12 +866,39 @@
 
     end subroutine TLogRegularCubicSpline_Init
 
+    subroutine TLogRegularCubicSpline_LoadState(this, F)
+    ! Xmin_interp/Xmax_interp/delta_x must be in log space, unlike the linear
+    ! TRegularCubicSpline_LoadState this would otherwise inherit.
+    class(TLogRegularCubicSpline) :: this
+    class(TFileStream) :: F
+
+    call TInterpolator1D_LoadState(this, F)
+    call F%Read(this%xmin, this%xmax, this%delta_x)
+    this%Xmin_interp = log(this%xmin)
+    this%Xmax_interp = log(this%xmax)
+    this%delta_x = (this%Xmax_interp - this%Xmin_interp)/(this%n - 1)
+    if (this%n > 0) then
+        if (this%read_version >= 2) call F%Read(this%start_bc, this%end_bc)
+        call this%InitInterp(this%start_bc, this%end_bc)
+    end if
+
+    end subroutine TLogRegularCubicSpline_LoadState
+
     function TLogRegularCubicSpline_Value(this, x, error)
     class(TLogRegularCubicSpline) :: this
     real(sp_acc) :: TLogRegularCubicSpline_Value
     real(sp_acc), intent(in) :: x
     integer, intent(inout), optional :: error ! initialize to zero outside, changed if bad
 
+    if (x <= 0._sp_acc) then
+        TLogRegularCubicSpline_Value = 0._sp_acc
+        if (present(error)) then
+            error = -1
+            return
+        else
+            call this%Error('Log spline Value: x <= 0')
+        end if
+    end if
     TLogRegularCubicSpline_Value = TRegularCubicSpline_Value(this, log(x), error)
 
     end function TLogRegularCubicSpline_Value
@@ -859,6 +909,15 @@
     real(sp_acc), intent(in) :: x
     integer, intent(inout), optional :: error ! initialize to zero outside, changed if bad
 
+    if (x <= 0._sp_acc) then
+        TLogRegularCubicSpline_Derivative = 0._sp_acc
+        if (present(error)) then
+            error = -1
+            return
+        else
+            call this%Error('Log spline Derivative: x <= 0')
+        end if
+    end if
     TLogRegularCubicSpline_Derivative = TRegularCubicSpline_Derivative(this, log(x), error)/x
 
     end function TLogRegularCubicSpline_Derivative
@@ -1195,7 +1254,7 @@
     class(TInterpGrid2D) :: this
     character(len=*), intent(in) :: Filename
     integer, intent(in), optional :: xcol, ycol, zcol
-    integer :: ixcol = 1, iycol = 2, izcol = 3
+    integer :: ixcol, iycol, izcol
     integer :: nx, ny
     integer :: parse, status
     real(sp_acc), allocatable :: tmp(:)
@@ -1204,6 +1263,9 @@
     character(len=:), allocatable :: InLine
     type(TTextFile) :: F
 
+    ixcol = 1
+    iycol = 2
+    izcol = 3
     if (present(xcol)) ixcol = xcol
     if (present(ycol)) iycol = ycol
     if (present(zcol)) izcol = zcol

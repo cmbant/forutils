@@ -1314,6 +1314,10 @@
     integer alen
 
     alen = len_trim(aname)
+    if (alen == 0) then
+        CheckTrailingSlash = ''
+        return
+    end if
     if (CharIsSlash(aname(alen:alen))) then
         CheckTrailingSlash = aname(1:alen)
     else

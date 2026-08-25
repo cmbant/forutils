@@ -1,0 +1,26 @@
+{
+  "name": "ForUtils CI",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "openai.chatgpt"
+      ],
+      "settings": {
+        "files.eol": "\n"
+      }
+    }
+  },
+  "postCreateCommand": "chmod +x tests/run_tests.sh",
+  "remoteEnv": {
+    "GIT_CONFIG_NOSYSTEM": "0"
+  }
+}

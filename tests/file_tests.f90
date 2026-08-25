@@ -58,6 +58,11 @@
         print *, 'Error reading line'
     end if
     call T%Close(del=.true.)
+    if (File%CheckTrailingSlash('') /= '' .or. File%Join('', 'file.dat') /= 'file.dat') then
+        fails = fails + 1
+        print *, 'Error in empty path handling'
+    end if
+
     if (fails == 0) print *, 'OK file tests'
 
     end function RunFileTests

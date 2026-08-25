@@ -93,7 +93,7 @@
         fails = fails + 1
         print *, "TInterpGrid2D array test point is on a grid node"
     end if
-    error = 0
+    error = 17
     call Grid%Values(nip, xi, yi, zi, error)
     if (error == 0 .and. all(abs(zi - expected) < 1e-8_sp)) then
         print *, "TInterpGrid2D array values OK"
@@ -109,11 +109,11 @@
 
     function RunInterpolationTests() result(fails)
     real(sp), allocatable :: x(:), f(:)
-    integer i
+    integer i, error
     integer fails
     type(TCubicSpline) :: Irreg, IrregLoad
-    type(TRegularCubicSpline) :: Reg, RegLoad
-    type(TLogRegularCubicSpline) :: Reglog
+    type(TRegularCubicSpline) :: Reg, RegLoad, RegV1Load
+    type(TLogRegularCubicSpline) :: Reglog, ReglogState, ReglogLoad
     real(sp) xx
     real(sp), parameter :: testval = 13.2623_sp
     real(sp), parameter :: testarrayval(3) = [7.3_sp, 9._sp, 34.34643_sp]
@@ -134,6 +134,7 @@
         xx = exp(log(x(1)) + Reglog%delta_x*(i - 1))
         Reglog%F(i) = func(xx)
     end do
+    call ReglogState%Init(x(1), x(size(x)), 100, values=Reglog%F, End1=1.25_sp, End2=-0.75_sp)
 
     if (is_regular_grid_node(testval, Reg%Xmin_interp, Reg%delta_x, Reg%n) .or. &
         is_regular_grid_node(log(testval), Reglog%Xmin_interp, Reglog%delta_x, Reglog%n)) then
@@ -172,6 +173,19 @@
         fails = fails + 1
         print *, 'derivative error'
         print *, Reg%Derivative(testval), Irreg%Derivative(testval), Reglog%Derivative(testval), funcderiv(testval)
+    end if
+
+    error = 0
+    xx = Reglog%Value(0._sp, error)
+    if (error == 0 .or. xx /= 0._sp) then
+        fails = fails + 1
+        print *, 'log scalar value domain error', error, xx
+    end if
+    error = 0
+    xx = Reglog%Derivative(-1._sp, error)
+    if (error == 0 .or. xx /= 0._sp) then
+        fails = fails + 1
+        print *, 'log scalar derivative domain error', error, xx
     end if
 
     if (any([(is_regular_grid_node(testarrayval(i), Reg%Xmin_interp, Reg%delta_x, Reg%n), i=1, 3)]) .or. &
@@ -246,6 +260,36 @@
     else
         fails = fails + 1
         print *, 'Load bin2 error'
+    end if
+
+    ! Version-1 regular-spline states did not contain boundary conditions.
+    call FB%CreateFile(temp_file)
+    call FB%Write(Reg%n, 1)
+    call FB%Write(Reg%F)
+    call FB%Write(Reg%xmin, Reg%xmax, Reg%delta_x)
+    call FB%Close()
+    call FB%Open(temp_file)
+    call RegV1Load%LoadState(FB)
+    call FB%Close()
+    if (abs(RegV1Load%Value(testval) - Reg%Value(testval)) < 1e-8) then
+        print *, 'Load version-1 regular spline OK'
+    else
+        fails = fails + 1
+        print *, 'Load version-1 regular spline error'
+    end if
+
+    call FB%CreateFile(temp_file)
+    call ReglogState%SaveState(FB)
+    call FB%Close()
+    call FB%Open(temp_file)
+    call ReglogLoad%LoadState(FB)
+    call FB%Close()
+    if (abs(ReglogLoad%Value(testval) - ReglogState%Value(testval)) < 1e-8 .and. &
+        ReglogLoad%start_bc == ReglogState%start_bc .and. ReglogLoad%end_bc == ReglogState%end_bc) then
+        print *, 'Load log spline OK'
+    else
+        fails = fails + 1
+        print *, 'Load log spline error'
     end if
     call file%Delete(temp_file)
 

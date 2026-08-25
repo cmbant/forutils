@@ -18,12 +18,16 @@ Release:
 OUTPUT_DIR=../$(OUTPUT)
 
 FILES = file_tests array_tests ObjectLists_tests interpolation_tests inifile_tests \
-           string_tests ranges_tests run_tests
+           string_tests ranges_tests misc_tests rand_tests matrix_tests run_tests
 
 OBJS = $(patsubst %,$(OUTPUT_DIR)/%.o,$(FILES))
 
+# MatrixUtils wraps BLAS/LAPACK routines; only the test executable (not the
+# library itself) needs to resolve those symbols at link time.
+LAPACKLIBS ?= -llapack -lblas
+
 tester_$(OUTPUT): $(OUTPUT_DIR)/libforutils.a $(OBJS)
-	$(F90C) $(F90FLAGS) $(OBJS) -o $@ -L$(OUTPUT_DIR) -lforutils
+	$(F90C) $(F90FLAGS) $(OBJS) -o $@ -L$(OUTPUT_DIR) -lforutils $(LAPACKLIBS)
 
 $(OUTPUT_DIR)/%.o: %.f90 $(OUTPUT_DIR)/compiler.ver
 	$(F90C) $(F90FLAGS) $(MODLINK)$(OUTPUT_DIR) -c $< -o $(OUTPUT_DIR)/$*.o
