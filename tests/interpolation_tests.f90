@@ -291,7 +291,7 @@
         fails = fails + 1
         print *, 'Load log spline error'
     end if
-    call file%Delete(temp_file)
+    call File%Delete(temp_file)
 
     fails = fails + RunInterpGrid2DTest()
 

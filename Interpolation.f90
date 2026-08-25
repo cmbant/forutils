@@ -1222,7 +1222,7 @@
     this%nx = size(colvals)
     this%ny = size(rowvals)
     allocate(this%z(this%nx, this%ny))
-    call file%ReadTextMatrix(Filename, this%z)
+    call File%ReadTextMatrix(Filename, this%z)
     if (DefaultFalse(dolog)) this%z = log(this%z)
     allocate(this%x, source=colvals)
     allocate(this%y, source=rowvals)

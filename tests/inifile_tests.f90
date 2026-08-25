@@ -34,7 +34,7 @@
     print *, 'Wrote ini OK'
     call Ini%Open(temp_file)
     print *, 'Read ini OK'
-    call file%Delete(temp_file)
+    call File%Delete(temp_file)
     if (Ini%Read_String('parameter') /= '../tester') then
         print *, 'error reading ' // trim(Lines(1))
         fails = fails + 1

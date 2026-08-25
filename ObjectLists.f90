@@ -912,7 +912,7 @@
     real(list_prec), intent(out), allocatable :: array(:, :)
     character(len=:), allocatable :: comment
 
-    call file%LoadTxt(filename, array, comment=comment)
+    call File%LoadTxt(filename, array, comment=comment)
     call this%SetFromString(comment)
     if (this%Count /= size(array, 1)) &
         call this%Error('Column header does not match number of columns: ' // trim(filename))

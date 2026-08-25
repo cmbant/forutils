@@ -403,10 +403,10 @@
     character(len=*), intent(in) :: name, thisfilename
     character(len=:), allocatable :: IncludeFile
 
-    if (.not. file%IsFullPath(name)) then
-        IncludeFile = file%ExtractPath(thisfilename) // trim(name)
-        if (file%Exists(IncludeFile)) then
-            if (file%Exists(name) .and. name /= IncludeFile) &
+    if (.not. File%IsFullPath(name)) then
+        IncludeFile = File%ExtractPath(thisfilename) // trim(name)
+        if (File%Exists(IncludeFile)) then
+            if (File%Exists(name) .and. name /= IncludeFile) &
                 call this%Error(trim(thisfilename) // &
                 ' , ambiguous multiple matches to include file: ' // trim(name))
         else
@@ -415,7 +415,7 @@
     else
         IncludeFile = name
     end if
-    if (.not. file%Exists(IncludeFile)) then
+    if (.not. File%Exists(IncludeFile)) then
         call this%Error(trim(thisfilename) // ' , include file not found: ' // trim(name))
     end if
 
