@@ -6,35 +6,42 @@ MAKEOPT = --no-print-directory
 # F90DEBUGFLAGS: These flags are only used for creating Debug artefacts
 # F90RELEASEFLAGS: These flags are only used for creating Release artefacts
 
-# For standalone compiling set the compiler
-ifneq ($(COMPILER),gfortran)
-ifneq ($(COMPILER),flang)
-ifortErr = $(shell which ifort >/dev/null 2>&1; echo $$?)
-else
-ifortErr = 1
-endif
-else
-ifortErr = 1
+# For standalone compiling set the compiler: uses ifort if found, then gfortran, then ifx, then flang,
+# or set COMPILER to gfortran, ifx or flang
+#(INTELF90 is ifort or ifx if using Intel, otherwise empty)
+ifeq ($(COMPILER),ifx)
+INTELF90 := ifx
+else ifeq ($(filter gfortran flang,$(COMPILER)),)
+INTELF90 := $(shell if which ifort >/dev/null 2>&1; then echo ifort; \
+	elif ! which gfortran >/dev/null 2>&1 && which ifx >/dev/null 2>&1; then echo ifx; fi)
 endif
 
-ifeq "$(ifortErr)" "0"
+ifneq ($(INTELF90),)
 
-ifortVer_major = $(shell ifort -v 2>&1 | cut -d " " -f 3 | cut -d. -f 1)
-compiler_ver = $(shell ifort -v 2>&1)
+#(recent versions of ifort also print a deprecation message)
+compiler_ver := $(shell $(INTELF90) -v 2>&1 | grep version)
+ifortVer_major := $(shell echo "$(compiler_ver)" | sed 's/.*version \([0-9]*\).*/\1/')
 ifeq ($(shell test $(ifortVer_major) -lt 14; echo $$?),0)
 $(error You need ifort 14 or higher [preferably 18.0.1+], or use gfortran 6+)
 endif
 
 #Intel compiler
-F90C     ?= ifort
+F90C     ?= $(INTELF90)
 
 mpierr= $(shell which mpiifort >/dev/null 2>&1; echo $$?)
 ifeq "$(mpierr)" "0"
-MPIF90C  ?= mpiifort -fc=ifort
+MPIF90C  ?= mpiifort -fc=$(INTELF90)
 endif
 
 F90DEBUGFLAGS ?= -g -traceback
+ifeq ($(INTELF90),ifx)
+#(no -fast, as interprocedural optimization needs a different archiver)
+F90RELEASEFLAGS ?= -O3 -xHost
+else
 F90RELEASEFLAGS ?= -fast
+# Intel has a special archiver for libraries.
+AREXE ?= xiar
+endif
 ifeq ($(shell test $(ifortVer_major) -gt 15; echo $$?),0)
 F90COMMONFLAGS ?= -fpp -W0 -WB -qopenmp
 else
@@ -45,8 +52,6 @@ F90COMMONFLAGS += -fpic
 endif
 
 MODLINK=-I
-# Intel has a special archiver for libraries.
-AREXE ?= xiar
 ifneq "$(ifortVer_major)" "14"
 # Check whether FORUTILS_SRC_DIR is set to prevent adding gen-dep multiple times.
 ifdef FORUTILS_SRC_DIR
@@ -78,11 +83,11 @@ MODLINK=-J
 else
 
 #LLVM flang (experimental): used if explicitly requested with COMPILER=flang,
-#or as a last-resort fallback when neither ifort nor gfortran is found.
+#or as a last-resort fallback when no other compiler is found.
 FLANGCC := $(shell command -v flang-new 2>/dev/null || command -v flang 2>/dev/null || \
 	ls /usr/bin/flang-new-[0-9]* /usr/bin/flang-[0-9]* /usr/lib/llvm-*/bin/flang 2>/dev/null | sort -V | tail -n1)
 ifeq ($(FLANGCC),)
-$(error No supported Fortran compiler found (checked ifort, gfortran, flang). Install one, or set COMPILER/F90C)
+$(error No supported Fortran compiler found (checked ifort, gfortran, ifx, flang). Install one, or set COMPILER/F90C)
 endif
 compiler_ver = flang-$(shell $(FLANGCC) --version 2>&1 | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)
 
