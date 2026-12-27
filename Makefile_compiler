@@ -28,6 +28,11 @@ endif
 #Intel compiler
 F90C     ?= $(INTELF90)
 
+ifeq ($(INTELF90),ifx)
+ifneq ($(shell which mpiifx 2>/dev/null),)
+MPIF90C  ?= mpiifx
+endif
+endif
 mpierr= $(shell which mpiifort >/dev/null 2>&1; echo $$?)
 ifeq "$(mpierr)" "0"
 MPIF90C  ?= mpiifort -fc=$(INTELF90)
