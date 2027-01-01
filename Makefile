@@ -82,5 +82,9 @@ directories:
 
 .PHONY: directories clean Release Debug ReleaseMPI DebugMPI Releaselib Debuglib
 
+# Compile one file at a time: the module dependencies are only known from the dependency files of a previous build,
+# so parallel builds (make -j) of a clean tree fail.
+.NOTPARALLEL:
+
 #Avoid problems with intel gen-dep
 %.h: ;
